@@ -1,0 +1,49 @@
+# Internal only. Same pattern as the other platform apps (e.g. version-tracker):
+#   Gateway in our namespace, bound to the internal ingress gateway pods (selector istio=internal-ingressgateway),
+#   HTTP -> HTTPS redirect, TLS from a cert-manager Certificate that lives in istio-system (the gateway pods can
+#   only read secrets from their own namespace). Hostname is set in the overlay.
+apiVersion: networking.istio.io/v1
+kind: Gateway
+metadata:
+  name: field-guide-gateway
+  namespace: field-guide
+spec:
+  selector:
+    istio: internal-ingressgateway
+  servers:
+    - hosts: ["REPLACE_HOST"]
+      port: {name: http, number: 80, protocol: HTTP}
+      tls:
+        httpsRedirect: true
+    - hosts: ["REPLACE_HOST"]
+      port: {name: https, number: 443, protocol: HTTPS}
+      tls:
+        mode: SIMPLE
+        credentialName: field-guide-tls      # Secret in istio-system, written by certificate.yaml
+---
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: field-guide
+  namespace: field-guide
+spec:
+  hosts: ["REPLACE_HOST"]
+  gateways: ["field-guide-gateway"]
+  http:
+    - route:
+        - destination:
+            host: field-guide.field-guide.svc.cluster.local
+            port: {number: 80}
+      timeout: 30s
+---
+# The site pod has no sidecar: tell the gateway to use plain HTTP even if the mesh defaults to ISTIO_MUTUAL.
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: field-guide
+  namespace: field-guide
+spec:
+  host: field-guide.field-guide.svc.cluster.local
+  trafficPolicy:
+    tls:
+      mode: DISABLE

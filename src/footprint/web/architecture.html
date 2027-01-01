@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Field Guide · Prod architecture</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts/fonts-064f00da.css">
+<link rel="stylesheet" href="panel.css">
+<style>
+/* Layout: one wide architecture canvas in a horizontal scroller, with a short header and a takeaways strip below. */
+:root{
+  --bg:#f6f8fa; --ink:#1f2933; --muted:#5f6b76; --accent:#1a66d2;
+  --canvas:#ffffff; --gcp-line:#9aa5b1; --region:#f4f7fb; --region-line:#7b93b3;
+  --proj:#eef2f6; --proj-line:#c3ccd6; --host:#eaf4ee; --host-line:#9cc4ab; --extbox:#fbf6ec; --ext-line:#c9a463;
+  --card:#ffffff; --card-line:#d4dbe2; --gkebox:#eef4ff; --gke-line:#5b8def; --nsr:#ffffff; --edge:#3d4a57; --edge-inf:#7c8a97; --lbl:#ffffff;
+  --k-gke:#2f6fe0; --k-fn:#d38a0c; --k-run:#0f8f80; --k-sql:#6b4bc7; --k-redis:#cc3b31; --k-spanner:#b23d87;
+  --k-composer:#3f8a2a; --k-net:#2b8a5c; --k-pubsub:#c25f12; --k-ext:#7a6a52;
+  --f-ui:"Roboto",system-ui,-apple-system,"Segoe UI",sans-serif; --f-mono:"Roboto Mono",ui-monospace,Menlo,monospace;
+  /* detail panel (panel.css) */
+  --panel:#ffffff; --panel2:#eef2f6; --line:#d4dbe2; --add:#2b8a3e; --del:#c13d33; --chg:#8a5a00; --k-secret:#8a4f9e;
+  --f-body:var(--f-ui); --f-display:var(--f-ui);
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0e141a; --ink:#e4ebf1; --muted:#99a7b4; --accent:#7fb0ff;
+  --canvas:#131b23; --gcp-line:#4a5866; --region:#17212b; --region-line:#6f8db3;
+  --proj:#1c2731; --proj-line:#33424f; --host:#17271f; --host-line:#3f6b51; --extbox:#262019; --ext-line:#8a7243;
+  --card:#202c37; --card-line:#364554; --gkebox:#18243a; --gke-line:#5d8fe8; --nsr:#1f2b37; --edge:#b8c5d1; --edge-inf:#7f8f9e; --lbl:#131b23;
+  --k-gke:#4a82ea; --k-fn:#c88a1e; --k-run:#1f9c8d; --k-sql:#7d62d4; --k-redis:#d0544a; --k-spanner:#c0559a;
+  --k-composer:#4f9a39; --k-net:#36996a; --k-pubsub:#c96c22; --k-ext:#8e7d63;
+  --panel:#16222a; --panel2:#1c2b34; --line:#2a3b45; --add:#6fcf7f; --del:#f07a70; --chg:#e2a944; --k-secret:#b884cc; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e141a; --ink:#e4ebf1; --muted:#99a7b4; --accent:#7fb0ff;
+  --canvas:#131b23; --gcp-line:#4a5866; --region:#17212b; --region-line:#6f8db3;
+  --proj:#1c2731; --proj-line:#33424f; --host:#17271f; --host-line:#3f6b51; --extbox:#262019; --ext-line:#8a7243;
+  --card:#202c37; --card-line:#364554; --gkebox:#18243a; --gke-line:#5d8fe8; --nsr:#1f2b37; --edge:#b8c5d1; --edge-inf:#7f8f9e; --lbl:#131b23;
+  --k-gke:#4a82ea; --k-fn:#c88a1e; --k-run:#1f9c8d; --k-sql:#7d62d4; --k-redis:#d0544a; --k-spanner:#c0559a;
+  --k-composer:#4f9a39; --k-net:#36996a; --k-pubsub:#c96c22; --k-ext:#8e7d63;
+  --panel:#16222a; --panel2:#1c2b34; --line:#2a3b45; --add:#6fcf7f; --del:#f07a70; --chg:#e2a944; --k-secret:#b884cc; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.55 var(--f-ui)}
+.wrap{max-width:1560px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.crumbs{font-size:13px;margin-bottom:8px}.crumbs a{color:var(--accent);display:inline-flex;align-items:center;gap:6px;text-decoration:none}.crumbs a:hover span{text-decoration:underline}.crumbs img{width:20px;height:20px;display:block}
+h1{font:500 26px/1.15 var(--f-ui);margin:0;text-wrap:balance}
+.sub{font:12.5px var(--f-mono);color:var(--muted);margin-top:4px}
+.lede{max-width:80ch;margin:12px 0 16px}
+.scroller{overflow-x:auto;background:var(--canvas);border:1px solid var(--card-line);border-radius:10px}
+.scroller svg{display:block;width:100%;min-width:1180px;height:auto}
+figure{margin:0}
+figcaption{font-size:12.5px;color:var(--muted);margin-top:8px;max-width:95ch}
+.take{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px 28px;margin-top:22px}
+.take div{min-width:0}
+.take h2{font:500 12px/1.2 var(--f-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 4px}
+.take p{margin:0;font-size:13.5px}
+.dl{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-size:13px}.dl a{color:var(--accent)}
+code{font:12.5px var(--f-mono)}
+.hint{font-size:12.5px;color:var(--muted);margin:-8px 0 12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="crumbs"><a href="index.html#overview"><img src="logo.svg" alt=""><span>← Field Guide</span></a></div>
+  <h1>Prod architecture</h1>
+  <div class="sub" id="sub">loading…</div>
+  <p class="lede" id="lede"></p>
+  <p class="hint">Click any box, namespace row or link for details. Links keep what you opened, so you can share them.</p>
+  <figure>
+    <div class="scroller" id="diagram"></div>
+    <figcaption>Dashed links from namespaces to team projects are inferred from matching names; the inventory does not record which pod talks to which database. Solid links come from resource configuration: VPC firewall rules matched to node network tags (which edge provider can reach which ingress gateway), load balancer forwarding rules, function VPC connector settings, PSC endpoints and SQL replicas. Scroll sideways on small screens.</figcaption>
+  </figure>
+  <div class="dl">Downloads (light theme): <a href="architecture.png" download>PNG</a><a href="architecture-light.svg" download>SVG</a></div>
+  <div class="take" id="take"></div>
+</div>
+<script src="panel.js"></script>
+<script>
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const code=s=>`<code>${esc(s)}</code>`;
+async function boot(){
+  let S,svg,DIFF=null;
+  try{
+    [S,svg,DIFF]=await Promise.all([fetch('data/latest.json',{cache:'no-cache'}).then(r=>{if(r.status===401)throw new Error('your sign-in has expired; reload the page to sign in again');if(!r.ok)throw new Error('data/latest.json HTTP '+r.status);return r.json()}),
+                               fetch('architecture.svg',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('architecture.svg HTTP '+r.status);return r.text()}),
+                               fetch('data/diff.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null)]);
+  }catch(e){document.getElementById('sub').textContent='No snapshot yet: '+e.message;return}
+  const fig=document.getElementById('diagram');
+  fig.innerHTML=svg;
+  if(DIFF&&DIFF.to!==S.meta.snapshotDate)DIFF=null;
+  // detail panel: same one as the Field Guide tabs; the open ref is the hash (#<ref>)
+  const refOf=()=>{try{return decodeURIComponent(location.hash.slice(1))}catch(e){return ''}};
+  const panel=FGPanel({S:()=>S,diff:()=>DIFF,link:(v,a)=>'index.html#'+v+(a?'/'+encodeURIComponent(a):''),href:h=>'index.html'+h,
+    permalink:ref=>location.href.split('#')[0]+'#'+FGPanel.encRef(ref),
+    onOpen:ref=>{history.replaceState(null,'','#'+FGPanel.encRef(ref));FGPanel.mark(fig,ref)},
+    onClose:()=>{history.replaceState(null,'',location.pathname+location.search);FGPanel.mark(fig,'')}});
+  FGPanel.bind(fig,panel);
+  const sync=()=>{const r=refOf();if(r){panel.open(r);FGPanel.reveal(fig)}else panel.close(true)};
+  window.addEventListener('hashchange',sync);sync();
+  document.getElementById('sub').textContent=`Cloud Asset Inventory + API describe · snapshot ${S.meta.snapshotDate} · prod only`;
+  const P=S.projects, prodP=Object.entries(P).filter(([,v])=>v.env==='prod');
+  // hosts: prod clusters with namespaces from more than one app domain
+  const prodCl=S.clusters.filter(c=>c.env==='prod');
+  const appDoms=c=>new Set(Object.values(c.namespaces).filter(v=>!v.system&&v.domain&&v.domain!=='platform'&&v.deploy+v.sts>0).map(v=>v.domain));
+  const shared=prodCl.map(c=>[c,appDoms(c)]).filter(([,d])=>d.size>1).sort((a,b)=>b[1].size-a[1].size);
+  const hostProjects=[...new Set(shared.map(([c])=>c.project))];
+  document.getElementById('lede').innerHTML=hostProjects.length
+    ?`Most prod apps run as namespaces in a few shared GKE clusters in ${hostProjects.map(code).join(' and ')}. Each team keeps its Cloud Functions, Redis and Cloud SQL in its own prod project. All of it sits on one Shared VPC${S.network.vpcHost?` (${code(S.network.vpcHost)})`:''}, so pods and functions reach each team's data over private IPs.`
+    :'Prod GKE clusters, their app namespaces, and the managed services each team runs in its own prod project.';
+  const take=[];
+  if(shared.length){const [c,d]=shared[0];const dataProjects=prodP.filter(([p,v])=>d.has(v.domain)&&['sql','redis','spanner'].some(k=>(v.services[k]||[]).length)).length;
+    take.push(['Shared compute, separate data',`${code(c.name)} runs ${d.size} teams' namespaces on ${c.nodePools} node pool${c.nodePools===1?'':'s'}. Their stateful services are spread across ${dataProjects} team projects, so one cluster problem affects everyone, while data access crosses project lines.`]);}
+  const fnBy=prodP.map(([p,v])=>[p,v,(v.services.fn||[]).length]).filter(x=>x[2]).sort((a,b)=>b[2]-a[2]);
+  const fnTotal=fnBy.reduce((a,x)=>a+x[2],0);
+  if(fnBy.length){const [p,v,n]=fnBy[0];const d=S.domains.find(x=>x.id===v.domain);const conn=(v.services.fn||[]).filter(f=>f.vpcConnector);
+    const cn=Object.keys(S.network.connectors||{})[0];
+    take.push([`Functions mean ${d?d.name:p}`,`${d?d.name:p} owns ${n} of the ${fnTotal} prod functions.${conn.length?` ${conn.length} of them reach private services through the ${code(conn[0].vpcConnector)} connector.`:''}${v.lbs.globalExternal?` Each of its ${v.lbs.globalExternal} admin apps has its own global HTTPS load balancer.`:''}`]);}
+  const stage=[];prodP.forEach(([p,v])=>['sql','redis'].forEach(k=>(v.services[k]||[]).forEach(i=>{if(/stage/.test(i.name))stage.push(i.name)})));
+  prodP.forEach(([p,v])=>{const n=(v.lbs.k8s||[]).filter(s=>/stage/.test(s.service)).length;if(n)stage.push(`${n} stage load balancers in ${p}`)});
+  if(stage.length)take.push(['Stage lives in prod projects',`${stage.slice(0,4).map(s=>s.includes(' ')?esc(s):code(s)).join(', ')}${stage.length>4?` and ${stage.length-4} more`:''} sit in prod projects. That may be intentional, but it mixes environments in prod IAM and billing.`]);
+  const edgeCl=S.clusters.filter(c=>c.env==='prod'&&c.ingressFrom);
+  if(S.network.firewallRead&&edgeCl.length){const open=edgeCl.filter(c=>c.ingressFrom.open.length);
+    const by=(S.network.edge||[]).map(e=>[e,edgeCl.filter(c=>c.ingressFrom.edges[e.id])]).filter(([,cs])=>cs.length);
+    take.push(['No direct path from the internet',`${by.map(([e,cs])=>`${esc(e.name)} can reach ${cs.length} prod cluster${cs.length===1?'':'s'}`).join('; ')} on 443, through VPC firewall rules in ${code(S.network.vpcHost)}. ${open.length?`<b>${open.map(c=>code(c.name)).join(', ')} ${open.length===1?'is':'are'} also open to 0.0.0.0/0</b> (${open.flatMap(c=>c.ingressFrom.open).map(code).join(', ')}).`:'No VPC firewall rule opens a prod cluster to 0.0.0.0/0.'} Hierarchical firewall policies are not read.`]);}
+  const psc=(S.network.psc||[]).filter(x=>x.env==='prod'||x.target===x.external);
+  if(psc.length||S.network.vpn?.length){const byExt={};psc.forEach(x=>{(byExt[x.name]=byExt[x.name]||{n:0,r:new Set()});byExt[x.name].n+=x.count;byExt[x.name].r.add(x.region)});
+    const parts=Object.entries(byExt).map(([n,o])=>`${esc(n)} is reached through ${o.n} PSC endpoint${o.n===1?'':'s'} in ${[...o.r].join(', ')}`);
+    const vr=[...new Set((S.network.vpn||[]).map(v=>v.region))];
+    take.push(['Outside GCP',`${parts.join('. ')}.${vr.length?` The corporate network connects over HA VPN in ${vr.length>1?'both regions':vr[0]}.`:''}`]);}
+  document.getElementById('take').innerHTML=take.map(([h,p])=>`<div><h2>${esc(h)}</h2><p>${p}</p></div>`).join('');
+}
+boot();
+</script>
+</body>
+</html>

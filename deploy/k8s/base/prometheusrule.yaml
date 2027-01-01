@@ -1,0 +1,57 @@
+# Alerts through the cluster's own Prometheus/Alertmanager (kube-state-metrics is already running there).
+# Check the label your prometheus-operator's ruleSelector expects and set it in the overlay if it differs.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: field-guide
+  namespace: field-guide
+  labels:
+    app.kubernetes.io/name: field-guide
+spec:
+  groups:
+    - name: field-guide
+      rules:
+        # Fires while the newest run of the CronJob has failed, and clears on the next success. (The old
+        # "any failed Job exists" form stayed firing for the 7 days a failed Job is kept.)
+        # Exit code 2 means the snapshot was rejected: counts dropped more than 10%, latest.json was left alone and
+        # the rejected snapshot is in data/rejected/.
+        - alert: FieldGuideCollectorFailed
+          expr: |
+            max(kube_cronjob_status_last_schedule_time{namespace="field-guide", cronjob="field-guide-collector"})
+              > max(kube_cronjob_status_last_successful_time{namespace="field-guide", cronjob="field-guide-collector"})
+            and on()
+            sum(kube_job_status_active{namespace="field-guide", job_name=~"field-guide-collector-.*"}) == 0
+          for: 30m
+          labels:
+            severity: warning
+            team: platform-team
+          annotations:
+            summary: Field Guide's latest scheduled collector run failed
+            description: >-
+              The newest field-guide-collector run did not succeed. Exit code 2 means the snapshot was rejected
+              because counts dropped more than 10% (latest.json unchanged; see data/rejected/). Check
+              `kubectl -n field-guide get jobs` and the failed pod's logs.
+        # No success for 26h. The second branch covers a CronJob that has never succeeded on schedule, where
+        # last_successful_time doesn't exist yet (manual `create job --from=cronjob` runs don't set it).
+        - alert: FieldGuideCollectorNotRunning
+          expr: |
+            (time() - max(kube_cronjob_status_last_successful_time{namespace="field-guide", cronjob="field-guide-collector"}) > 26 * 3600)
+            or
+            (absent(kube_cronjob_status_last_successful_time{namespace="field-guide", cronjob="field-guide-collector"})
+              and on() (time() - max(kube_cronjob_created{namespace="field-guide", cronjob="field-guide-collector"}) > 26 * 3600))
+          for: 15m
+          labels:
+            severity: warning
+            team: platform-team
+          annotations:
+            summary: Field Guide has had no successful scheduled run for over 26 hours
+            description: The site is serving stale data. Check the CronJob, recent Jobs and Workload Identity bindings.
+        - alert: FieldGuideSiteDown
+          expr: max(kube_deployment_status_replicas_available{namespace="field-guide", deployment="field-guide-site"}) < 1
+          for: 10m
+          labels:
+            severity: warning
+            team: platform-team
+          annotations:
+            summary: Field Guide site has no available pods
+            description: Check the field-guide-site Deployment (probes hit /healthz) and its Workload Identity binding to the site GSA.

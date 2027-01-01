@@ -1,0 +1,13 @@
+# TLS for the internal gateway. Must live in istio-system: the ingress gateway pods read credentialName secrets
+# from their own namespace. letsencrypt-prod solves DNS01 against Cloud DNS, so internal-only hosts work.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: field-guide-tls
+  namespace: istio-system
+spec:
+  secretName: field-guide-tls
+  dnsNames: ["REPLACE_HOST"]
+  issuerRef:
+    kind: ClusterIssuer
+    name: letsencrypt-prod

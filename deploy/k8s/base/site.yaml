@@ -1,0 +1,138 @@
+# The site: `footprint serve` reads straight from the bucket (Workload Identity, read-only GSA) and serves the
+# static pages + JSON with gzip/ETag, security headers and /healthz. Exposed only through the internal Istio
+# gateway (routing.yaml). The namespace is outside the mesh (for the CronJob), so the gateway talks plain HTTP to
+# this Service; the DestinationRule in routing.yaml makes that explicit.
+#
+# Login: an oauth2-proxy sidecar (Google, org accounts) sits in front. The app binds 127.0.0.1, so the proxy
+# is the only way in, for the gateway and for any pod calling the Service directly. Client id/secret and the
+# cookie secret come from Secret field-guide-oauth2-proxy (created by hand, not in git); the redirect URL is set
+# in the overlay.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: field-guide-site
+  namespace: field-guide
+  annotations:
+    iam.gke.io/gcp-service-account: REPLACE_ME@REPLACE_PROJECT.iam.gserviceaccount.com   # set in the overlay
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: field-guide-site
+  namespace: field-guide
+  labels:
+    app.kubernetes.io/name: field-guide
+    app.kubernetes.io/component: site
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: field-guide
+      app.kubernetes.io/component: site
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: field-guide
+        app.kubernetes.io/component: site
+      annotations:
+        sidecar.istio.io/inject: "false"
+    spec:
+      serviceAccountName: field-guide-site
+      automountServiceAccountToken: false   # Workload Identity uses the metadata server, not the KSA token
+      terminationGracePeriodSeconds: 15     # SIGTERM -> stop accepting, finish in-flight requests, exit 0
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: site
+          image: field-guide                 # set by the overlay's `images:`
+          # 127.0.0.1: reachable only from the oauth2-proxy container in this pod. Probes go through the proxy.
+          args: ["serve", "--root", "gs://REPLACE_BUCKET", "--host", "127.0.0.1", "--port", "8080"]
+          env:
+            - name: HOME
+              value: /tmp
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 384Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+        - name: oauth2-proxy
+          image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.6@sha256:c3415e8660af553f5e18f5d90db050614c02493c0ac6260ac59442f6d9b12048
+          args:
+            - --http-address=0.0.0.0:4180
+            - --upstream=http://127.0.0.1:8080
+            - --provider=google
+            - --email-domain=example.com
+            - --redirect-url=https://REPLACE_HOST/oauth2/callback   # set in the overlay
+            - --cookie-secure=true
+            - --cookie-samesite=lax
+            - --cookie-expire=12h
+            - --skip-provider-button=true            # straight to Google, no interstitial page
+            - --skip-auth-route=^/healthz$           # kubelet probes; the app answers it
+            - --api-route=^/data/                    # JSON fetches get 401 (the page says "sign in again"), not a redirect
+            - --pass-user-headers=true               # X-Forwarded-Email -> the app's access log
+            - --reverse-proxy=true                   # behind the Istio gateway
+            - --silence-ping-logging=true
+          env:
+            - name: OAUTH2_PROXY_CLIENT_ID
+              valueFrom: {secretKeyRef: {name: field-guide-oauth2-proxy, key: client-id}}
+            - name: OAUTH2_PROXY_CLIENT_SECRET
+              valueFrom: {secretKeyRef: {name: field-guide-oauth2-proxy, key: client-secret}}
+            - name: OAUTH2_PROXY_COOKIE_SECRET
+              valueFrom: {secretKeyRef: {name: field-guide-oauth2-proxy, key: cookie-secret}}
+          ports:
+            - name: http
+              containerPort: 4180
+          # /healthz is passed through to the app, so these check the proxy and the app together
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /ping, port: http}       # the proxy itself; don't restart it because the app is slow
+            periodSeconds: 20
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: field-guide
+  namespace: field-guide
+  labels:
+    app.kubernetes.io/name: field-guide
+spec:
+  selector:
+    app.kubernetes.io/name: field-guide
+    app.kubernetes.io/component: site
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      appProtocol: http

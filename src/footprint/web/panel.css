@@ -1,0 +1,85 @@
+/* Detail panel (panel.js), shared by index.html and architecture.html. Uses the pages' colour tokens:
+   --panel --panel2 --line --ink --muted --accent --add --del --chg --f-body --f-display --f-mono and --k-*. */
+.fgp{position:fixed;top:0;right:0;bottom:0;z-index:40;width:min(440px,100vw);display:flex;flex-direction:column;background:var(--panel);color:var(--ink);
+  border-left:1px solid var(--line);box-shadow:-10px 0 28px rgba(0,0,0,.14);font:13.5px/1.5 var(--f-body)}
+.fgp[hidden]{display:none}
+/* wide screens: the page makes room for the panel, so nothing it describes is hidden under it */
+@media (min-width:1100px){html.fgp-open body{padding-right:min(440px,100vw)}}
+.fgp-head{padding:12px 16px 10px;border-bottom:1px solid var(--line);flex:none}
+.fgp-bar{display:flex;align-items:center;gap:8px;min-height:28px}
+.fgp-k{font:600 11px/1 var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--c,var(--muted))}
+.fgp-k::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--c,var(--muted));margin-right:6px;vertical-align:-1px}
+.fgp-x,.fgp-back{font:400 20px/1 var(--f-body);color:var(--muted);background:none;border:1px solid transparent;border-radius:6px;width:32px;height:32px;cursor:pointer;flex:none}
+.fgp-x{margin-left:auto}
+.fgp-x:hover,.fgp-back:hover{color:var(--ink);border-color:var(--line)}
+.fgp h2{font:700 21px/1.2 var(--f-display);margin:4px 0 0;overflow-wrap:anywhere}
+.fgp h2:focus{outline:none}
+.fgp-meta{font:12px/1.5 var(--f-mono);color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
+.fgp-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.fgp-act{font:500 12.5px var(--f-body);color:var(--accent);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 10px;text-decoration:none;cursor:pointer}
+.fgp-act:hover{border-color:var(--accent)}
+.fgp-body{overflow:auto;padding:4px 16px 24px;flex:1;overscroll-behavior:contain}
+.fgp-sec{border-top:1px solid var(--line);padding:10px 0 4px}
+.fgp-body>.fgp-sec:first-child,.fgp-body>.fgp-callout:first-child+.fgp-sec{border-top:0}
+.fgp-sec h3{font:600 11px/1.3 var(--f-body);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+.fgp-sec h3 small{font:500 11px var(--f-mono);letter-spacing:0;margin-left:4px}
+.fgp-facts{display:grid;grid-template-columns:minmax(96px,max-content) minmax(0,1fr);gap:4px 14px;margin:10px 0}
+.fgp-facts dt{color:var(--muted);font-size:12.5px}
+.fgp-facts dd{margin:0;overflow-wrap:anywhere}
+.fgp-list{list-style:none;margin:0;padding:0}
+.fgp-list li{padding:3px 0;border-top:1px dashed var(--line);overflow-wrap:anywhere}
+.fgp-list li:first-child{border-top:0}
+.fgp-list li.inf .fgp-ref{border-bottom-style:dashed}
+.fgp-chain{list-style:none;margin:6px 0 0;padding:0 0 0 10px;border-left:2px solid var(--line)}
+.fgp-chain li{padding:3px 0}
+.fgp-chain li .fgp-why{display:block;font-size:11.5px}
+.fgp-chain li.inf{opacity:.85}.fgp-chain li.inf .fgp-ref{border-bottom-style:dashed}
+.fgp-ref{font:500 12.5px/1.4 var(--f-mono);color:var(--ink);background:none;border:0;border-bottom:1px solid color-mix(in srgb,var(--accent) 55%,transparent);padding:0;cursor:pointer;text-align:left;overflow-wrap:anywhere}
+.fgp-ref:hover{color:var(--accent);border-bottom-color:var(--accent)}
+.fgp-why{font-size:12px;color:var(--muted)}
+.fgp-kk{display:inline-block;font:600 9.5px/1 var(--f-mono);text-transform:uppercase;color:var(--c);border:1px solid var(--c);border-radius:3px;padding:2px 3px;margin-right:6px;vertical-align:1px}
+.fgp-note{font-size:12.5px;color:var(--muted);margin:8px 0}
+.fgp-note code,.fgp-facts code{font:12px var(--f-mono)}
+.fgp-empty{font-style:italic}
+.fgp-warn{color:var(--chg)}
+.fgp-bad{color:var(--del)}
+.fgp-row{padding:3px 0}
+.fgp a{color:var(--accent)}
+.fgp-more summary{cursor:pointer;font-size:12px;color:var(--accent);margin-top:4px}
+.fgp-env{font:500 10.5px/1 var(--f-mono);text-transform:uppercase;letter-spacing:.04em;padding:2px 4px;border-radius:3px;border:1px solid var(--muted);color:var(--muted)}
+.fgp-env.prod{border-color:var(--del);color:var(--del)}
+.fgp-sev{display:inline-block;font:600 10px/1 var(--f-mono);text-transform:uppercase;border:1px solid currentColor;border-radius:3px;padding:3px 4px;min-width:52px;text-align:center}
+.fgp-sev.high{color:var(--del)}.fgp-sev.medium{color:var(--chg)}.fgp-sev.low{color:var(--muted)}
+.fgp-f{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;padding:5px 0;border-top:1px dashed var(--line)}
+.fgp-f:first-of-type{border-top:0}
+.fgp-mut{font-size:12.5px;color:var(--muted)}
+.fgp-chg{font-size:12.5px;padding:2px 0}
+.fgp-chg .w,.fgp-callout b{font:600 10.5px var(--f-body);text-transform:uppercase;letter-spacing:.06em}
+.fgp-chg .w.added,.fgp-callout.added b{color:var(--add)}.fgp-chg .w.removed,.fgp-callout.removed b{color:var(--del)}.fgp-chg .w.changed,.fgp-callout.changed b{color:var(--chg)}
+.fgp-callout{margin:12px 0 4px;padding:8px 10px;border:1px solid var(--line);border-left:3px solid var(--muted);border-radius:6px;font-size:13px;background:var(--panel2)}
+.fgp-callout.added{border-left-color:var(--add)}.fgp-callout.removed{border-left-color:var(--del)}.fgp-callout.changed{border-left-color:var(--chg)}
+.fgp-src{display:inline-flex;align-items:center;gap:6px;color:var(--ink);font-family:var(--f-body)}
+.fgp-src.inf{color:var(--muted)}
+.fgp-path{background:color-mix(in srgb,var(--accent) 6%,var(--panel));margin:10px -16px 0;padding:10px 16px 8px;border-top:0}
+@media (max-width:700px){
+  .fgp{top:auto;left:0;width:auto;height:min(72vh,640px);border-left:0;border-top:1px solid var(--line);border-radius:14px 14px 0 0;box-shadow:0 -10px 28px rgba(0,0,0,.18)}
+}
+@media (prefers-reduced-motion:no-preference){
+  .fgp{animation:fgp-in .16s ease-out}
+  @keyframes fgp-in{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}
+  @media (max-width:700px){@keyframes fgp-in{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}}
+}
+
+/* things that open the panel */
+svg [data-ref]{cursor:pointer}
+svg g.hot:focus{outline:none}
+svg g.hot:is(:hover,:focus-visible,.sel)>rect:first-of-type{stroke:var(--accent)!important;stroke-width:2px!important}
+svg g.hot.sel>rect:first-of-type{stroke-width:2.5px!important}
+svg g.rel:is(:hover,.sel)>path:not(.hit){stroke:var(--accent)!important;stroke-width:2.4px!important;stroke-opacity:1!important}
+svg g.rel:is(:hover,.sel)>rect{stroke:var(--accent)!important}
+.fgp-click{cursor:pointer}
+.fgp-click:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.fgp-click.sel{box-shadow:inset 0 0 0 2px var(--accent)}
+li.fgp-click:hover,h4.fgp-click:hover,.cl-h.fgp-click:hover{color:var(--accent)}
+.chg.fgp-click:hover{background:var(--panel2)}
+a.chip.sel,span.chip.sel{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}

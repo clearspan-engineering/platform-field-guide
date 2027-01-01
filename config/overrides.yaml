@@ -1,0 +1,296 @@
+# Footprint rules: hand-kept knowledge Cloud Asset Inventory cannot infer.
+# Everything here is reviewed config. Change it in a PR, not in code.
+
+org_id: "123456789012"
+org_name: example.com
+vpc_host_project: acme-gcp-vpc-host
+
+regions:
+  us-east1: South Carolina
+  us-central1: Iowa
+
+environments:
+  # Anything matching these is a POC/sandbox, never a real environment,
+  # even if the name also says -prod or -preprod (e.g. acme-gcp-fleet-poc-prod).
+  sandbox_patterns:
+    - '(^|-)poc(-|$)'
+    - '(^|-)sandbox(-|$)'
+  sandbox_projects:
+    - monitoring-development
+
+# Namespaces that are cluster plumbing, not apps.
+system_namespace_pattern: '^(kube-|gke-|gmp-|gatekeeper|asm-|istio|default$|cert-manager|composer-|logging$|monitoring$|velero$)'
+
+# App domains, in display order. A namespace or project belongs to the first domain whose rules match.
+# `labels` (project labels) win over `projects` name patterns.
+domains:
+  - id: customer
+    name: Customer Services
+    namespaces: ['^customer$']
+    projects: ['^acme-gcp-cust-services-']
+    labels: {app_name: [customer_services]}
+  - id: custcomm
+    name: Marketing · Customer Comm
+    namespaces: ['^mktg-cust-comm$']
+    projects: ['^acme-gcp-mktg-cust-comm-']
+  - id: ordercapture
+    name: Order Capture
+    namespaces: ['^order-capture$']
+  - id: order
+    name: Order Services
+    namespaces: ['^order-']
+    projects: ['^acme-gcp-order-services-']
+  - id: promotions
+    name: Promotions
+    namespaces: ['^promotions$']
+    projects: ['^acme-gcp-promotions-']
+  - id: loyalty
+    name: Loyalty
+    namespaces: ['^loyalty(-|$)']
+    projects: ['^acme-gcp-loyalty-']
+  - id: coupon
+    name: Marketing · Coupon
+    namespaces: ['^mktg-coupon$']
+    projects: ['^acme-gcp-mktg-(preprod|prod)$']
+  - id: ecom
+    name: Ecom
+    namespaces: ['^ecom-services', '^online-returns$', '^ecom-reports$']
+    projects: ['^acme-gcp-(ecom|storefront)-']
+  - id: appecom
+    name: App Ecom (web)
+    namespaces: ['^app-ecom']
+  - id: ias
+    name: Inventory Availability
+    namespaces: ['^ias$']
+    projects: ['^acme-gcp-ias-']
+  - id: catalog
+    name: Catalog Services
+    namespaces: ['^catalog-']
+    projects: ['^acme-gcp-catalog-']
+  - id: mktgdata
+    name: Marketing · Data & CDP
+    namespaces: ['^mktg-data$']
+    projects: ['^acme-gcp-(mktg-data-int|mktg-cdp|marketing)']
+  - id: findability
+    name: Search & Findability
+    namespaces: ['^search-', '^findability$', '^jenkins$']
+    projects: ['^acme-gcp-findability-']
+  - id: payments
+    name: Payments
+    namespaces: ['^payments$']
+  - id: retail
+    name: Retail & other apps
+    namespaces: ['^(retail-service|store-app)$']
+  - id: data
+    name: Data Platform
+    projects: ['^acme-(gcp-)?data-', '^acme-gcp-analytics-']
+  - id: platform
+    name: Platform & tooling
+    shared: true
+    projects: ['^acme-gcp-(platform|preprod$|prod$|pci|fleet-poc)', '^acme-gke-monitoring', '^monitoring-development$', '^acme-gcp-vpc-host$']
+  - id: legacy
+    name: Legacy App Engine
+    projects: ['^(defaultcluster|acmedevcluster|acme-api-platform|acme-gcp-(prod01|load01))$']
+
+fallback_namespace_domain: platform
+fallback_project_domain: other
+
+# Third-party services reached over Private Service Connect from the Shared VPC host.
+externals:
+  - id: atlas
+    name: MongoDB Atlas
+    psc_prefix: fwd-rule-atlas-
+    used_by:
+      order: order-services-prod
+      ecom: ecom-prod
+  - id: commercetools
+    name: commercetools
+    psc_prefix: psc-commercetools
+    description: commerce platform SaaS
+    used_by:
+      ecom: commercetools
+      catalog: commercetools
+
+# Teams (Teams tab). A team is the Google group pair named in a namespace's `owner` label
+# (acme-google-<team>-admin / -developers).
+teams:
+  owner_pattern: '^acme-google-(.+?)(-(admins?|developers?)(-(prod|preprod|dev|qa|load|stage))?)?((_at_|@)example\.com)?$'
+  names:
+    marketing-omni: Marketing Omni
+    app-ecom: App Ecom (web)
+    ecom-services: Ecom
+    platform-team: Platform team
+    data-platform: Data Platform
+    findability: Search & Findability
+    order-capture: Order Capture
+  domains:
+    data: data-platform
+    findability: findability
+    legacy: platform-team
+  namespaces:
+    findability: ['^search-', '^findability$', '^jenkins$']
+    platform-team: ['^security-agent$', '^prisma', '^tracing$', '^external-dns$', '^kiali-operator$', '^quota-exporter$',
+                    '^pyroscope$']
+  team_label: team
+  sandbox: platform-team
+  departments:
+    ecommerce: {name: Ecommerce, teams: [ecom-services, app-ecom, findability, catalog, order-capture]}
+    marketing: {name: Marketing, teams: [marketing-omni, marketing-data, customer-services, payments, loyalty, promotions-services]}
+    order: {name: Order, teams: [order-services]}
+    data: {name: Data Platform, teams: [data-platform]}
+    retail: {name: Retail, teams: [retail]}
+    platform: {name: Platform, teams: [platform-team, secops]}
+
+# Team distribution lists (no personal names/emails).
+contacts:
+  source:
+    title: Platform Services Team Directory
+    url: https://wiki.example.com/platform/team-contacts
+    checked: '2026-11-12'
+  entries:
+    - {area: Platform Services, email: platform@example.com, department: platform, teams: [platform-team]}
+    - {area: API Gateway, email: api-team@example.com, edge: [apigee]}
+    - {area: Search & Ecom Services, email: ecom-team@example.com, department: ecommerce, teams: [findability, ecom-services]}
+    - {area: Order Capture, email: order-capture@example.com, department: ecommerce, teams: [order-capture]}
+    - {area: Order Services, email: orders@example.com, department: order, teams: [order-services]}
+    - {area: Data Platform, email: data-platform@example.com, department: data, teams: [data-platform]}
+    - {area: Customer Engagement, email: customer-engagement@example.com, department: marketing, teams: [marketing-omni, customer-services]}
+    - {area: Marketing Services, email: marketing-services@example.com, department: marketing, teams: [marketing-omni, promotions-services]}
+    - {area: Payments, department: marketing, teams: [payments]}
+    - {area: Loyalty, department: marketing, teams: [loyalty]}
+    - {area: Retail Services, department: retail, teams: [retail]}
+
+# Findings (Overview tab). Rules live in src/footprint/findings.py; these are hand-kept inputs.
+findings:
+  eol_versions:
+    - match: '^MySQL 8\.0$'
+      note: >-
+        Cloud SQL standard support for MySQL 8.0 ends on January 1, 2027. From then the instance is enrolled in paid
+        extended support automatically (billed per vCPU-hour on top of the instance, more for HA) until deprecation
+        on July 1, 2029. An in-place upgrade to MySQL 8.4 before January 1 avoids it; check that apps don't rely on
+        mysql_native_password, which 8.4 disables by default.
+        Source: https://docs.cloud.google.com/sql/docs/mysql/db-versions
+  deprecated_runtimes: ['^nodejs(1[0-9]|20)$', '^python3(7|8|9|10)$', '^go1(1[0-9]|2[0-1])$', '^java(8|11)$']
+  rules:
+    eol-version:
+      severity: medium
+  ignore: []
+  #  - id: not-meshed:acme-gcp-preprod/preprod-backend-us-east1/loyalty-stage
+  #    reason: stage namespace is intentionally outside the mesh for load tests
+  #    owner: group:acme-google-loyalty-admins@example.com
+  #    until: 2027-03-01
+
+# Internet edge in front of GKE ingress gateways (Architecture view).
+edge:
+  - id: akamai
+    name: Edge CDN
+    sub: CDN · WAF
+    badge: CDN
+    firewall: '^akamai-'
+    from: [internet]
+  - id: apigee
+    name: Apigee
+    sub: API gateway
+    badge: API
+    firewall: '^apigee-'
+    from: [internet]
+
+diagram:
+  unlinked_projects:
+    - acme-gcp-storefront-prod
+
+notes:
+  acme-gcp-storefront-prod: consumer not identified
+
+# Shared tools that run inside each cluster (Shared tab).
+shared_tools:
+  - id: istio
+    name: Istio mesh
+    category: traffic
+    match: [{ns: '^istio-system$', workload: '^(istiod|istio-.*gateway)'}]
+    version: {workload: '^istiod-(\d+)-(\d+)-(\d+)$', from: name}
+    tenancy: mesh
+    load: >-
+      Every meshed pod gets an Envoy sidecar from istiod, and all north-south traffic passes the shared ingress
+      gateways. An app's VirtualService, DestinationRule or traffic spike loads istiod and the gateways for every app.
+  - id: prometheus
+    name: Prometheus + Thanos
+    category: metrics
+    match: [{ns: '^monitoring$', workload: '^(prometheus-k8s|prometheus-operator|prometheus-server|thanos-|kube-state-metrics|prometheus-kube-state-metrics|node-exporter|prometheus-prometheus-node-exporter)'}]
+    version: {workload: '^(prometheus-k8s|prometheus-server)$'}
+    tenancy: all
+    load: >-
+      Scrapes every ServiceMonitor or PodMonitor an app adds. New metric labels multiply
+      series and Prometheus memory. Wide Thanos queries over long ranges can exhaust thanos-store.
+  - id: gmp
+    name: Managed Prometheus
+    category: metrics
+    match: [{ns: '^(gmp-system|gke-gmp-system)$'}]
+    tenancy: all
+    load: PodMonitoring resources from apps. Billed per sample ingested, so cardinality costs money as well as memory.
+  - id: loki
+    name: Loki
+    category: logging
+    match: [{ns: '^logging$', workload: '^loki-'}]
+    version: {workload: '^loki-distributor$'}
+    tenancy: all
+    load: >-
+      Stores stdout from every pod on the cluster. A debug-level deploy or a log loop raises ingest for everyone, and
+      high-cardinality labels create streams and slow queries.
+  - id: log-shippers
+    name: Log shippers (Alloy, Promtail, rsyslog)
+    category: logging
+    match: [{ns: '^logging$', workload: '^(alloy|promtail|rsyslogd)'}]
+    version: {workload: '^(alloy-logging|promtail)$', label: product}
+    tenancy: all
+    load: Node agents that tail every container's logs. Log volume from one app costs CPU and memory on every node it shares.
+  - id: cloud-logging
+    name: GKE Cloud Logging (fluent-bit)
+    category: logging
+    match: [{ns: '^kube-system$', workload: '^fluentbit-gke'}]
+    tenancy: all
+    load: >-
+      Google's agent sends container logs to Cloud Logging as well. Volume is billed per GiB ingested unless a log
+      exclusion drops it, so a chatty app costs money here even when Loki copes.
+  - id: tempo
+    name: Tempo traces
+    category: tracing
+    match: [{ns: '^tracing$', workload: '^(tempo-|alloy|redpanda)'}]
+    version: {workload: '^tempo-distributor$'}
+    tenancy: all
+    load: Spans from instrumented apps. An app's sampling rate or a new span attribute changes ingest and storage directly.
+  - id: alerting
+    name: Alerting & SLOs (Grafana, Alertmanager, Pyrra)
+    category: metrics
+    match: [{ns: '^monitoring$', workload: '^(grafana|alertmanager|pyrra)'}]
+    version: {workload: '^alertmanager-main$'}
+    tenancy: all
+    load: App alert rules and SLOs (Pyrra) are evaluated here. A noisy rule pages through the same Alertmanager everyone uses.
+  - id: gatekeeper
+    name: Gatekeeper policy
+    category: policy
+    match: [{ns: '^gatekeeper-system$'}]
+    version: {workload: '^gatekeeper-controller-manager$'}
+    tenancy: all
+    load: >-
+      Admission webhook on every create and update. A policy change can reject an app's deploy; a slow or
+      failing webhook blocks deploys for every app on the cluster.
+  - id: cert-manager
+    name: cert-manager
+    category: policy
+    match: [{ns: '^cert-manager$'}]
+    version: {workload: '^cert-manager$'}
+    tenancy: all
+    load: Issues and renews app certificates. Many Certificate resources or a misconfigured issuer can hit ACME rate limits shared by all apps.
+  - id: security-agents
+    name: Security agents (Prisma, Orca)
+    category: security
+    match: [{ns: '^prisma', workload: '^twistlock-defender'}, {ns: '^orca-security$'}]
+    tenancy: all
+    load: Defender DaemonSet inspects every container on the node. Image and process churn from deploys shows up as defender CPU.
+  - id: velero
+    name: Velero backup
+    category: backup
+    match: [{ns: '^velero$'}]
+    tenancy: all
+    load: Backs up cluster resources and volumes. Large PVCs or many objects from an app lengthen every backup.

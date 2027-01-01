@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: field-guide
+  labels:
+    owner: acme-google-platform-team_at_example.com   # Field Guide's own Teams tab reads this label
+    team: platform-team
+    # Not in the mesh: a sidecar would keep the CronJob's pod running after the job finishes.
+    istio.io/rev: ""
+    # Gatekeeper / Pod Security on the platform clusters enforce "restricted"; the CronJob below complies.
+    pod-security.kubernetes.io/enforce: restricted

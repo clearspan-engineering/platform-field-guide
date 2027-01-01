@@ -1,0 +1,54 @@
+# Example GKE overlay (project my-platform-project, Workload Identity pool my-platform-project.svc.id.goog)
+# Matching Terraform: project_id = "my-platform-project", bucket_name = "my-field-guide-site".
+# Site: https://field-guide.example.com via an internal ingress gateway (Gateway + cert-manager Certificate).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+images:
+  - name: field-guide
+    newName: us-docker.pkg.dev/my-platform-project/platform-artifact-registry/field-guide
+    newTag: latest
+patches:
+  - target: {kind: ServiceAccount, name: field-guide}
+    patch: |-
+      - op: replace
+        path: /metadata/annotations/iam.gke.io~1gcp-service-account
+        value: field-guide-collector@my-platform-project.iam.gserviceaccount.com
+  - target: {kind: ServiceAccount, name: field-guide-site}
+    patch: |-
+      - op: replace
+        path: /metadata/annotations/iam.gke.io~1gcp-service-account
+        value: field-guide-site@my-platform-project.iam.gserviceaccount.com
+  - target: {kind: CronJob, name: field-guide-collector}
+    patch: |-
+      - op: replace
+        path: /spec/jobTemplate/spec/template/spec/containers/0/args
+        value: ["run", "--dest", "gs://my-field-guide-site", "--no-png"]
+  - target: {kind: Deployment, name: field-guide-site}
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/args
+        value: ["serve", "--root", "gs://my-field-guide-site", "--host", "127.0.0.1", "--port", "8080"]
+      - op: replace
+        path: /spec/template/spec/containers/1/args/4
+        value: --redirect-url=https://field-guide.example.com/oauth2/callback
+  # Hostname: Gateway (both servers), VirtualService, Certificate and the oauth2-proxy redirect URL must agree.
+  - target: {kind: Gateway, name: field-guide-gateway}
+    patch: |-
+      - op: replace
+        path: /spec/servers/0/hosts
+        value: ["field-guide.example.com"]
+      - op: replace
+        path: /spec/servers/1/hosts
+        value: ["field-guide.example.com"]
+  - target: {kind: VirtualService, name: field-guide}
+    patch: |-
+      - op: replace
+        path: /spec/hosts
+        value: ["field-guide.example.com"]
+  - target: {kind: Certificate, name: field-guide-tls}
+    patch: |-
+      - op: replace
+        path: /spec/dnsNames
+        value: ["field-guide.example.com"]

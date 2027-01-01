@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Field Guide">
+  <title>Field Guide</title>
+  <defs>
+    <linearGradient id="fg-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#11809f"/>
+      <stop offset="1" stop-color="#0a5468"/>
+    </linearGradient>
+    <clipPath id="fg-clip"><rect width="64" height="64" rx="14"/></clipPath>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#fg-bg)"/>
+  <!-- topographic contours -->
+  <g clip-path="url(#fg-clip)" fill="none" stroke="#ffffff" stroke-opacity=".14" stroke-width="1.5">
+    <path d="M-4 52 C12 45 24 50 36 46 S58 38 70 41"/>
+    <path d="M-4 60 C12 54 26 57 38 54 S58 48 70 50"/>
+    <path d="M-4 14 C10 9 18 13 26 9"/>
+    <path d="M44 8 C52 5 60 9 70 6"/>
+  </g>
+  <!-- pine as a dependency tree: trunk + stacked chevrons, nodes at the joints -->
+  <g fill="none" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M32 12 V53"/>
+    <path d="M22 24 L32 13 L42 24"/>
+    <path d="M18 36 L32 23 L46 36"/>
+    <path d="M14 48 L32 33 L50 48"/>
+  </g>
+  <g fill="#ffffff">
+    <circle cx="32" cy="11" r="3.6"/>
+    <circle cx="22" cy="24" r="2.5"/><circle cx="42" cy="24" r="2.5"/>
+    <circle cx="18" cy="36" r="2.5"/><circle cx="46" cy="36" r="2.5"/>
+    <circle cx="14" cy="48" r="2.5"/><circle cx="50" cy="48" r="2.5"/>
+  </g>
+  <circle cx="32" cy="11" r="1.6" fill="#0a5468"/>
+</svg>

@@ -1,0 +1,1545 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Field Guide</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<script>/* start every data fetch at once, before the stylesheet (a script after a stylesheet waits for it) */
+window.__SNAP=fetch('data/latest.json',{cache:'no-cache'}).then(r=>{if(r.status===401)throw new Error('Your sign-in has expired. Reload the page to sign in again.');if(!r.ok)throw new Error('data/latest.json: HTTP '+r.status);return r.json()});
+window.__SNAP.catch(()=>{});
+const __opt=u=>fetch(u,{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);   // optional files: null when missing
+window.__DIFF=__opt('data/diff.json');window.__TREND=__opt('data/trend.json');</script>
+<link rel="stylesheet" href="fonts/fonts-064f00da.css">
+<link rel="stylesheet" href="panel.css">
+<style>
+/* Layout: sticky header with view tabs; each view is a full-width column; topology and architecture are wide SVGs in scrollers. */
+:root{
+  --bg:#f3f6f7; --panel:#ffffff; --panel2:#eaf0f2; --ink:#14212a; --muted:#566872; --line:#d3dde2; --accent:#0d6b88;
+  --gke:#2a66d4; --fn:#a8700f; --run:#0d7f74; --sql:#7148c2; --redis:#c13d33; --spanner:#a83a80; --composer:#457f22; --gae:#5d6e7a;
+  --prod:#c13d33; --np:#566872; --add:#2b8a3e; --del:#c13d33; --chg:#8a5a00;
+  /* chart fills for severity (status steps; text keeps --del/--chg/--muted) */
+  --sev-high:#d03b3b; --sev-med:#fab219; --sev-low:#7b8a94;
+  /* architecture diagram tokens */
+  --canvas:#ffffff; --gcp-line:#9aa5b1; --region:#f4f7fb; --region-line:#7b93b3;
+  --proj:#eef2f6; --proj-line:#c3ccd6; --host:#eaf4ee; --host-line:#9cc4ab; --extbox:#fbf6ec; --ext-line:#c9a463;
+  --card:#ffffff; --card-line:#d4dbe2; --gkebox:#eef4ff; --gke-line:#5b8def; --nsr:#ffffff; --edge:#3d4a57; --edge-inf:#7c8a97; --lbl:#ffffff;
+  --k-gke:#2f6fe0; --k-fn:#d38a0c; --k-run:#0f8f80; --k-sql:#6b4bc7; --k-redis:#cc3b31; --k-spanner:#b23d87;
+  --k-composer:#3f8a2a; --k-net:#2b8a5c; --k-pubsub:#c25f12; --k-ext:#7a6a52; --k-secret:#8a4f9e;
+  --f-display:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f171c; --panel:#16222a; --panel2:#1c2b34; --ink:#e3ecf0; --muted:#93a6b1; --line:#2a3b45; --accent:#5cc0de;
+  --gke:#73a4ff; --fn:#e2a944; --run:#3fc4b5; --sql:#ad8cf2; --redis:#f07a70; --spanner:#e07dbd; --composer:#8cc565; --gae:#9fb0bc;
+  --prod:#f07a70; --np:#93a6b1; --add:#6fcf7f; --del:#f07a70; --chg:#e2a944;
+  --sev-high:#d03b3b; --sev-med:#fab219; --sev-low:#93a6b1;
+  --canvas:#131b23; --gcp-line:#4a5866; --region:#17212b; --region-line:#6f8db3;
+  --proj:#1c2731; --proj-line:#33424f; --host:#17271f; --host-line:#3f6b51; --extbox:#262019; --ext-line:#8a7243;
+  --card:#202c37; --card-line:#364554; --gkebox:#18243a; --gke-line:#5d8fe8; --nsr:#1f2b37; --edge:#b8c5d1; --edge-inf:#7f8f9e; --lbl:#131b23;
+  --k-gke:#4a82ea; --k-fn:#c88a1e; --k-run:#1f9c8d; --k-sql:#7d62d4; --k-redis:#d0544a; --k-spanner:#c0559a;
+  --k-composer:#4f9a39; --k-net:#36996a; --k-pubsub:#c96c22; --k-ext:#8e7d63; --k-secret:#b884cc; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f171c; --panel:#16222a; --panel2:#1c2b34; --ink:#e3ecf0; --muted:#93a6b1; --line:#2a3b45; --accent:#5cc0de;
+  --gke:#73a4ff; --fn:#e2a944; --run:#3fc4b5; --sql:#ad8cf2; --redis:#f07a70; --spanner:#e07dbd; --composer:#8cc565; --gae:#9fb0bc;
+  --prod:#f07a70; --np:#93a6b1; --add:#6fcf7f; --del:#f07a70; --chg:#e2a944;
+  --sev-high:#d03b3b; --sev-med:#fab219; --sev-low:#93a6b1;
+  --canvas:#131b23; --gcp-line:#4a5866; --region:#17212b; --region-line:#6f8db3;
+  --proj:#1c2731; --proj-line:#33424f; --host:#17271f; --host-line:#3f6b51; --extbox:#262019; --ext-line:#8a7243;
+  --card:#202c37; --card-line:#364554; --gkebox:#18243a; --gke-line:#5d8fe8; --nsr:#1f2b37; --edge:#b8c5d1; --edge-inf:#7f8f9e; --lbl:#131b23;
+  --k-gke:#4a82ea; --k-fn:#c88a1e; --k-run:#1f9c8d; --k-sql:#7d62d4; --k-redis:#d0544a; --k-spanner:#c0559a;
+  --k-composer:#4f9a39; --k-net:#36996a; --k-pubsub:#c96c22; --k-ext:#8e7d63; --k-secret:#b884cc; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 var(--f-body)}
+.wrap{max-width:1560px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;padding-block:10px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit}
+.brand svg{width:34px;height:34px;flex:none;display:block}
+h1{font:700 22px/1.1 var(--f-display);letter-spacing:.01em;margin:0}
+h1 small{display:block;font:400 12px/1.4 var(--f-mono);color:var(--muted);letter-spacing:0}
+nav.tabs{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto}
+nav.tabs a{font:600 15px/1 var(--f-display);letter-spacing:.03em;text-transform:uppercase;color:var(--muted);text-decoration:none;padding:8px 12px;border-radius:6px}
+nav.tabs a[aria-current="page"]{background:var(--ink);color:var(--panel)}
+nav.tabs a .badge{display:inline-block;min-width:18px;margin-left:5px;padding:1px 5px;border-radius:9px;background:var(--chg);color:var(--panel);font:600 11px/1.3 var(--f-body);text-align:center}
+nav.tabs a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-block:12px}
+.controls input{font:13px var(--f-body);color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:7px 10px;flex:1 1 220px;min-width:0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{font:500 13px var(--f-body);color:var(--muted);background:var(--panel);border:0;padding:7px 12px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--panel)}
+.stats{display:flex;flex-wrap:wrap;gap:6px 22px;padding-block:14px 4px;border-bottom:1px solid var(--line)}
+.stat{display:flex;align-items:baseline;gap:6px;font-variant-numeric:tabular-nums}
+.stat b{font:600 22px/1 var(--f-display)}
+.stat span{font-size:12px;color:var(--muted)}
+.key{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:2px}
+.about{margin-top:8px}.about summary{cursor:pointer;font-size:12.5px;color:var(--accent);width:max-content}
+.banner{margin-top:10px;padding:8px 12px;border:1px solid var(--chg);border-left-width:4px;border-radius:6px;background:var(--panel);font-size:13px}
+.note{font-size:12.5px;color:var(--muted);max-width:100ch;margin:10px 0 0}
+.note code,.lede code{font:12.5px var(--f-mono)}
+section.view{padding-block:8px 48px}
+.empty{font-size:12.5px;color:var(--muted);font-style:italic}
+.error{background:var(--panel);border:1px solid var(--del);border-radius:8px;padding:16px;margin-top:20px}
+/* apps */
+.dom{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin-top:12px;display:grid;grid-template-columns:220px 1fr 1fr 1fr;overflow:hidden}
+.dom>div{padding:12px 14px;min-width:0}
+.dom>div+div{border-left:1px solid var(--line)}
+.dom h3{font:700 18px/1.15 var(--f-display);margin:0 0 4px;text-wrap:balance}
+.dom .meta{font:12px/1.4 var(--f-mono);color:var(--muted)}
+.dom .flag{display:inline-block;margin-top:6px;font-size:11px;color:var(--fn);border:1px solid currentColor;border-radius:4px;padding:0 5px}
+.lane-h{font:600 11px/1 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.grp{margin-bottom:8px}.grp:last-child{margin-bottom:0}
+.grp-h{font:500 12px/1.3 var(--f-mono);display:flex;gap:6px;align-items:baseline;flex-wrap:wrap;overflow-wrap:anywhere}
+.grp-h .rg{color:var(--muted);font-weight:400}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.chip{font:12px/1.2 var(--f-mono);border:1px solid var(--line);border-left:3px solid var(--c,var(--muted));border-radius:4px;padding:3px 6px;background:var(--panel);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.chip .n{color:var(--muted)}
+.env{font:500 10.5px/1 var(--f-mono);text-transform:uppercase;letter-spacing:.04em;padding:2px 4px;border-radius:3px;border:1px solid var(--np);color:var(--np)}
+.env.prod{border-color:var(--prod);color:var(--prod)}
+details.names summary{cursor:pointer;font-size:12px;color:var(--accent);margin-top:4px}
+details.names ul{margin:4px 0 0;padding-left:16px;font:11.5px/1.5 var(--f-mono);color:var(--muted);max-height:220px;overflow:auto;columns:2 180px}
+/* topology & architecture */
+.scroller{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;margin-top:12px}
+.scroller svg{display:block;min-width:900px;width:100%;height:auto}
+#v-architecture .scroller{background:var(--canvas)}
+#v-architecture .scroller svg{min-width:1180px}
+figure{margin:0}
+figcaption{font-size:12.5px;color:var(--muted);margin-top:8px;max-width:100ch}
+#v-topology svg text{font-family:var(--f-mono)}
+svg .lnk{fill:none;stroke:var(--muted);stroke-opacity:.55;stroke-width:1.2}
+svg .row:focus{outline:none}svg .row:focus-visible rect{stroke:var(--accent);stroke-width:2}
+svg .lnk.hot{stroke:var(--accent);stroke-opacity:1;stroke-width:2}
+svg .row{cursor:pointer}
+.dl{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;font-size:13px}
+.dl a{color:var(--accent)}
+/* inventory */
+.fnbox{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--fn);border-radius:8px;padding:10px 14px;margin-top:12px}
+.fnbox h3{font:700 16px/1 var(--f-display);margin:0 0 8px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.fnbox h3 small{font:400 12px var(--f-mono);color:var(--muted)}
+.fnflags{display:flex;flex-wrap:wrap;gap:6px}
+.fnflags button{font:12px/1.2 var(--f-body);color:var(--ink,inherit);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:5px 8px;cursor:pointer;display:inline-flex;gap:6px;align-items:baseline}
+.fnflags button b{font:600 13px var(--f-mono);font-variant-numeric:tabular-nums}
+.fnflags button.warn b{color:var(--chg)}
+.fnflags button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+ul.fns{list-style:none;margin:4px 0 0;padding:0;font:11.5px/1.45 var(--f-mono);max-height:320px;overflow:auto}
+ul.fns li{padding:3px 0;border-top:1px dashed var(--line)}
+ul.fns li:first-child{border-top:0}
+ul.fns .fn-n{color:var(--ink,inherit);overflow-wrap:anywhere}
+.tags{display:flex;flex-wrap:wrap;gap:3px;margin-top:2px}
+.tag{font:10.5px/1.3 var(--f-mono);color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:0 4px;white-space:nowrap}
+.tag.warn{color:var(--chg);border-color:currentColor}
+.tag.bad{color:var(--del);border-color:currentColor}
+.region{margin-top:22px}
+.region>h2{font:700 24px/1 var(--f-display);margin:0 0 4px;display:flex;align-items:baseline;gap:10px}
+.region>h2 small{font:400 12px var(--f-mono);color:var(--muted)}
+.folder-h{font:600 12px/1 var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:16px 0 6px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:10px}
+.pcard{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-width:0}
+.pcard h4{font:500 13px/1.3 var(--f-mono);margin:0 0 6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;overflow-wrap:anywhere}
+.cl{border:1px solid var(--gke);border-radius:6px;padding:6px 8px;margin:6px 0;background:color-mix(in srgb,var(--gke) 6%,var(--panel))}
+.cl-h{font:600 12.5px/1.3 var(--f-mono);color:var(--gke);overflow-wrap:anywhere}
+.cl-h span{color:var(--muted);font-weight:400}
+.svc{display:flex;gap:6px;align-items:baseline;font-size:12.5px;margin-top:4px}
+.svc b{font:600 13px var(--f-mono);min-width:2.5ch;text-align:right;font-variant-numeric:tabular-nums}
+.sys{font-size:11.5px;color:var(--muted);margin-top:4px}
+/* changes */
+.chg-sum{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:12px}
+.chg-pick{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:4px}
+.chg-pick label{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.chg-pick select{font:500 13px var(--f-body);color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 8px;max-width:100%}
+.chg-group{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin-top:12px;overflow:hidden}
+.chg-group h3{font:700 16px/1 var(--f-display);margin:0;padding:10px 14px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:baseline}
+.chg-group h3 small{font:400 12px var(--f-mono);color:var(--muted)}
+.chg{display:grid;grid-template-columns:84px minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:10px;padding:7px 14px;border-top:1px solid var(--line);font-size:13px;align-items:baseline}
+.chg:first-of-type{border-top:0}
+.chg code{font:12.5px var(--f-mono);overflow-wrap:anywhere}
+.chg .what{font:600 11px/1 var(--f-body);text-transform:uppercase;letter-spacing:.06em}
+.chg .what.added{color:var(--add)}.chg .what.removed{color:var(--del)}.chg .what.changed{color:var(--chg)}
+.chg .det{color:var(--muted)}
+@media (max-width:980px){.dom{grid-template-columns:1fr 1fr}.dom>div:first-child{grid-column:1/-1;border-bottom:1px solid var(--line)}.dom>div+div{border-left:0}.dom>div:nth-child(n+3){border-left:1px solid var(--line)}.dom>div:nth-child(4){grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}.chg{grid-template-columns:70px 1fr}.chg>*:nth-child(n+3){grid-column:2}}
+@media (max-width:600px){.dom{grid-template-columns:1fr}.dom>div:nth-child(n){grid-column:auto;border-left:0;border-top:1px solid var(--line)}.dom>div:first-child{border-top:0}nav.tabs{margin-left:0;flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none;-webkit-mask-image:linear-gradient(to right,#000 82%,transparent);mask-image:linear-gradient(to right,#000 82%,transparent);padding-right:40px}nav.tabs a{flex:none}.tm-grid{padding:10px}}
+/* blast radius */
+.br{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:14px;margin-top:12px;align-items:start}
+.br-side{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.br-side .seg{margin:10px 12px;display:flex;flex-wrap:wrap}
+.br-side .seg button{flex:1 1 auto;padding:6px 8px;font-size:12px}
+.br-list{position:relative;max-height:72vh;overflow:auto;border-top:1px solid var(--line)}
+.br-list.tm-list{max-height:78vh;border-top:0}
+.br-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-top:1px solid var(--line);padding:7px 12px;cursor:pointer}
+.br-item:first-child{border-top:0}
+.br-item:hover{background:var(--panel2)}
+.br-item[aria-current="true"]{background:var(--panel2);box-shadow:inset 3px 0 var(--accent)}
+.br-item .nm{font:500 12.5px/1.3 var(--f-mono);overflow-wrap:anywhere}
+.br-item .pj{grid-column:1;font:11px/1.3 var(--f-mono);color:var(--muted);overflow-wrap:anywhere}
+.br-item .ct{grid-row:1/3;grid-column:2;align-self:center;text-align:right;font:600 15px/1.1 var(--f-display);font-variant-numeric:tabular-nums}
+.br-item .ct small{display:block;font:400 10.5px var(--f-body);color:var(--muted)}
+.kind{display:inline-block;font:600 10.5px/1 var(--f-mono);text-transform:uppercase;letter-spacing:.04em;color:var(--c);border:1px solid var(--c);border-radius:3px;padding:2px 4px;margin-right:6px;vertical-align:1px}
+.br-main{background:var(--panel);border:1px solid var(--line);border-radius:8px;min-width:0;overflow:hidden}
+.br-head{padding:14px 16px;border-bottom:1px solid var(--line)}
+.br-head h2{font:700 22px/1.15 var(--f-display);margin:0;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;overflow-wrap:anywhere}
+.br-head .meta{font:12px/1.5 var(--f-mono);color:var(--muted);margin-top:4px}
+.br-head .stats{border:0;padding:12px 0 0}
+.flow{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(230px,1fr);overflow-x:auto}
+.flow>.col{padding:12px 14px;border-left:1px solid var(--line);min-width:0}
+.flow>.col:first-child{border-left:0}
+.flow>.col.sel{background:color-mix(in srgb,var(--accent) 7%,var(--panel))}
+.col-h{font:600 11px/1.2 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.col-h b{color:var(--ink);font-weight:600}
+a.chip{color:inherit;text-decoration:none;display:inline-block}
+a.chip:hover{border-color:var(--c,var(--accent))}
+a.chip.inf{border-style:dashed;border-left-style:dashed;opacity:.8}
+.br-legend{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;padding:10px 16px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.br-legend .chip{font-size:11px}
+@media (max-width:860px){.br{grid-template-columns:1fr}.br-list,.br-list.tm-list{max-height:40vh}.br-main{scroll-margin-top:120px}.flow{grid-auto-flow:row;grid-auto-columns:auto}.flow>.col{border-left:0;border-top:1px solid var(--line)}.flow>.col:first-child{border-top:0}}
+@media (prefers-reduced-motion:no-preference){svg .lnk{transition:stroke-opacity .15s}}
+/* overview */
+.ov{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,360px);gap:14px;margin-top:12px;align-items:start}
+.ov-side{display:grid;gap:14px}
+.ov-card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;min-width:0}
+.ov-card>h2{font:700 18px/1.15 var(--f-display);margin:0 0 8px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.ov-card>h2 small{font:400 12px var(--f-mono);color:var(--muted)}
+.sev{display:inline-block;font:600 10.5px/1 var(--f-mono);text-transform:uppercase;letter-spacing:.04em;border:1px solid currentColor;border-radius:3px;padding:3px 5px;min-width:58px;text-align:center}
+.sev.high{color:var(--del)}.sev.medium{color:var(--chg)}.sev.low{color:var(--muted)}
+details.rule{border-top:1px solid var(--line)}
+details.rule:first-of-type{border-top:0}
+details.rule>summary{cursor:pointer;list-style:none;display:flex;gap:10px;align-items:baseline;padding:9px 2px;font:600 14px/1.3 var(--f-body)}
+details.rule>summary::-webkit-details-marker{display:none}
+details.rule>summary::before{content:"▸";color:var(--muted);font-size:11px;width:10px}
+details.rule[open]>summary::before{content:"▾"}
+details.rule>summary .ct{margin-left:auto;font:500 12px var(--f-mono);color:var(--muted)}
+.fd{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;padding:8px 2px 8px 20px;border-top:1px dashed var(--line);align-items:baseline}
+.fd a.t{color:var(--ink);font-weight:500;text-decoration:none}.fd a.t:hover{color:var(--accent);text-decoration:underline}
+.fd .det{font-size:12.5px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
+.fd>*{min-width:0}.fd a.t{overflow-wrap:anywhere}
+.fd .where{font:11.5px/1.4 var(--f-mono);color:var(--muted);margin-top:3px;overflow-wrap:anywhere}
+.fd .where a{color:var(--accent);text-decoration:none}
+table.ovt{width:100%;border-collapse:collapse;font-size:13px}
+.ovt th,.ovt td{padding:5px 4px;border-top:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+.ovt th{font:600 10.5px/1 var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-top:0}
+.ovt th:first-child,.ovt td:first-child{text-align:left}
+.ovt td:first-child a{color:var(--ink);text-decoration:none}.ovt td:first-child a:hover{color:var(--accent)}
+.ovt td.z{color:var(--line)}
+.ovt td.h{color:var(--del);font-weight:600}
+.fid{display:flex;gap:6px;align-items:center;margin-top:3px;font:11px/1.3 var(--f-mono);color:var(--muted);overflow-wrap:anywhere}
+.fid button{font:500 11px var(--f-body);color:var(--accent);background:none;border:1px solid var(--line);border-radius:4px;padding:1px 6px;cursor:pointer;flex:none}
+.fid button:hover{border-color:var(--accent)}
+.acc{font-size:12px;margin-top:3px;color:var(--ink)}.acc b{font-weight:600}
+.lapsed{color:var(--chg);font-weight:600}.ovt td.m{color:var(--chg);font-weight:600}
+@media (max-width:900px){.ov{grid-template-columns:1fr}.fd{grid-template-columns:auto minmax(0,1fr)}.fd>.env{grid-column:2;justify-self:start}}
+/* Overview dashboard: KPI tiles, chart cards, bar rows, meters, one shared tooltip */
+.ov-intro{margin:4px 0 12px;max-width:80ch}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:14px}
+.tile{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px 10px;min-width:0}
+.tile .lbl{font-size:12.5px;color:var(--muted)}
+.tile .val{font:600 34px/1.1 var(--f-display);margin-top:4px;color:var(--ink)}
+.tile .val small{font:500 14px var(--f-body);color:var(--muted);margin-left:4px}
+.tile .delta{display:block;font:600 12.5px var(--f-body);margin-top:2px}
+.tile .delta small{font-weight:400;color:var(--muted)}
+.tile .tnote{font-size:12px;color:var(--muted);margin-top:2px}
+.tile .spark{position:absolute;right:12px;bottom:10px}
+@media (max-width:600px){.kpis{grid-template-columns:1fr 1fr;gap:8px}.tile{padding:10px 10px 8px}.tile .val{font-size:28px}.tile .spark{position:static;display:block;margin-top:6px}.tile .delta small{display:block}}
+.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px}
+@media (max-width:980px){.charts{grid-template-columns:1fr}}
+.ov-card>h2 .tbl-toggle{margin-left:auto;font:500 12px var(--f-body);color:var(--accent);background:none;border:1px solid var(--line);border-radius:5px;padding:3px 8px;cursor:pointer}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted);margin:-2px 0 10px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px}
+.legend i.ln{height:2px;width:14px;border-radius:1px}
+.hb-row{display:grid;grid-template-columns:minmax(90px,38%) minmax(0,1fr) 3ch;gap:10px;align-items:center;padding:4px 0;font-size:13px;width:100%;text-align:left;background:none;border:0;color:inherit;font-family:inherit}
+.hb-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);text-decoration:none}
+a.hb-name:hover{color:var(--accent);text-decoration:underline}
+.hb-val{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink);font-weight:600}
+.hb-track{min-width:0}
+.hb-stack{display:flex;gap:2px;height:14px}
+.hb-stack>span{min-width:3px}
+.hb-stack>span:last-child,.hb-bar{border-radius:0 4px 4px 0}
+.hb-bar{height:14px;background:var(--accent);min-width:3px}
+.hb-btn{cursor:pointer;border-radius:6px;padding:4px 6px;margin:0 -6px;width:calc(100% + 12px)}
+.hb-btn:hover{background:var(--panel2)}
+.hb-btn[aria-pressed="true"]{background:var(--panel2);box-shadow:inset 3px 0 0 var(--accent)}
+.hb-btn[aria-pressed="true"] .hb-name{font-weight:600}
+.mt-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:7px 0;border-top:1px solid var(--line);font-size:13px}
+.mt-row:first-child{border-top:0}
+.mt-track{grid-column:1/-1;height:8px;border-radius:4px;background:color-mix(in srgb,var(--accent) 16%,var(--panel))}
+.mt-fill{height:8px;border-radius:4px}
+.mt-val{font-variant-numeric:tabular-nums;color:var(--ink)}
+.mt-val small{color:var(--muted);margin-left:4px}
+.trend{position:relative;min-height:200px}
+.trend svg{display:block;overflow:visible}
+.trend .ax{font:11px var(--f-body);fill:var(--muted)}
+.trend .end{font:600 11.5px var(--f-body);fill:var(--ink)}
+.fd-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}
+.fd-tools .chip{display:inline-flex;gap:6px;align-items:center;font:500 12px var(--f-body);color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:3px 4px 3px 10px}
+.fd-tools .chip button{border:0;background:none;color:var(--muted);cursor:pointer;font-size:14px;line-height:1;padding:0 4px}
+.fd-tools .lnk{margin-left:auto;font:500 12px var(--f-body);color:var(--accent);background:none;border:0;cursor:pointer}
+details.rule>summary .mix{display:inline-flex;gap:3px;margin-left:8px}
+details.rule>summary .mix i{display:inline-block;width:8px;height:8px;border-radius:2px}
+#tip{position:fixed;z-index:50;display:none;pointer-events:none;background:var(--ink);color:var(--panel);border-radius:6px;padding:6px 9px;font:12px/1.4 var(--f-body);box-shadow:0 4px 14px rgba(0,0,0,.18);max-width:260px}
+#tip .tv{font-weight:600}
+/* manager view: period summary, scorecard, ages, print */
+.ov-actions{display:flex;flex-wrap:wrap;gap:8px;margin:-4px 0 12px}
+.ov-actions button{font:500 12.5px var(--f-body);color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 10px;cursor:pointer}
+.ov-actions button:hover{border-color:var(--accent)}
+.ov-wide{margin-bottom:14px}
+.per-nums{display:flex;flex-wrap:wrap;gap:6px 24px;margin:4px 0 8px}
+.per-nums .stat b{font-size:26px}
+.per-sub{font-size:12.5px;color:var(--muted);margin:0 0 6px}
+.per-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:4px 32px;align-items:start}
+@media (max-width:900px){.per-grid{grid-template-columns:1fr}}
+.per-post{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;font-size:13px}
+.per-post span:nth-child(even){font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.per-post .up{color:var(--add)}.per-post .down{color:var(--del)}
+table.score td.o{color:var(--chg);font-weight:600}
+table.score th.g,table.score td.g{border-left:1px solid var(--line)}
+.score-wrap{overflow-x:auto}
+.score-wrap table{min-width:640px}
+table.score th:not(:first-child),table.score td:not(:first-child){width:9%}
+.lnk-btn{font:500 12px var(--f-body);color:var(--accent);background:none;border:1px solid var(--line);border-radius:5px;padding:3px 8px;cursor:pointer;margin-top:8px}
+.age{font:11px/1.3 var(--f-mono);color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:0 4px;flex:none}
+.age.old{color:var(--chg);border-color:currentColor}
+@media print{
+  header.top nav,#controls,.about,.tbl-toggle,.ov-actions,.fid button,.fd-tools,.fgp,#tip,.banner.signed-out{display:none!important}
+  header.top{position:static;border:0}
+  body{background:#fff}
+  .ov-card,.tile,tr{break-inside:avoid}
+  .scroller{overflow:visible}
+}
+/* teams */
+.tm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(420px,100%),1fr));gap:12px;padding:14px 16px}
+.tm-sec{border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-width:0;background:var(--panel)}
+.tm-sec>h3{font:600 11px/1.2 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 8px;display:flex;gap:6px;align-items:baseline}
+.tm-sec>h3 b{color:var(--ink);font-weight:600}
+.tm-sec.wide{grid-column:1/-1}
+.tm-row{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;font:12px/1.4 var(--f-mono);padding:4px 0;border-top:1px dashed var(--line)}
+.tm-row:first-of-type{border-top:0}
+.tm-row>b{font-weight:500;min-width:0;overflow-wrap:anywhere}
+.tm-row .rg{color:var(--muted)}
+.tm-tools{display:flex;flex-wrap:wrap;gap:4px}
+.tm-tools .tag{text-decoration:none}.tm-tools .tag:hover{border-color:var(--accent)}
+.tm-tools .tag.drift{color:var(--chg);border-color:currentColor}
+.grp-chip{font:11.5px/1.3 var(--f-mono);border:1px solid var(--line);border-radius:4px;padding:2px 6px;background:var(--panel2);overflow-wrap:anywhere}
+.tm-head-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.tm-head-actions button{font:500 12.5px var(--f-body);color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 10px;cursor:pointer}
+.tm-head-actions button:hover{border-color:var(--accent)}
+.tm-head-actions a.btn{font:500 12.5px var(--f-body);color:var(--accent);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 10px;text-decoration:none}
+.tm-head-actions a.btn:hover{border-color:var(--accent)}
+.tm-contact{margin:8px 0 0;font-size:13px;overflow-wrap:anywhere}.tm-contact b{margin-right:6px}.tm-contact a{color:var(--accent)}
+.tm-contact .sub{display:block;color:var(--muted);font-size:12px;margin-top:2px}.tm-contact .warn{color:var(--chg)}
+.tm-all .nm{color:var(--accent)}
+.own-t{width:100%}.own-t th,.own-t td{text-align:left;padding:6px 8px 6px 0}.own-t td{vertical-align:top}
+.own-t td:first-child,.own-t td:nth-child(2){white-space:nowrap}.own-t .own-cl{color:var(--muted);font-size:12px;min-width:200px}
+.own-t .lbl{white-space:nowrap}.own-t .lbl code{white-space:nowrap}.own-t td a{color:var(--accent)}.own-t .z{color:var(--muted)}.own-t .warn{color:var(--chg)}
+.own-t code{font-size:12px}.own-t .src-config,.own-t .src-team-label{color:var(--chg)}.own-t .src-none{color:var(--del)}
+.own-copy{font:500 11px var(--f-body);color:var(--accent);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:1px 6px;cursor:pointer;margin-left:4px}
+.own-seg{margin:0 0 8px;flex-wrap:wrap}.own-seg small{color:var(--muted)}.own-seg button[aria-pressed="true"] small{color:inherit;opacity:.85}
+.own-t .env{white-space:nowrap}
+.tm-sec h4{font:600 12px var(--f-body);margin:14px 0 6px;color:var(--ink)}
+.dept-tag{font:500 11px var(--f-mono);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:2px 6px;vertical-align:middle;margin-left:6px}
+.wl-hits{margin-top:6px;flex-basis:100%}.wl-hits .chip{font-size:12px}.wl-hits .z{color:var(--muted)}
+.ct-table td{vertical-align:top;overflow-wrap:anywhere}.ct-table td a{color:var(--accent)}.ct-table .n{text-align:right}.ct-table .z{color:var(--muted)}
+.sc-mail{color:var(--muted);text-decoration:none;margin-left:4px}.sc-mail:hover{color:var(--accent)}
+@media print{.sc-mail{display:none}}
+.gap-list{margin:0;padding-left:18px;font-size:13px}
+.gap-list li{margin:3px 0}
+.gap-list code{font:12px var(--f-mono)}
+.br-item .nm .uo{font:600 9.5px/1 var(--f-mono);text-transform:uppercase;color:var(--chg);border:1px solid currentColor;border-radius:3px;padding:2px 4px;margin-left:6px;vertical-align:1px}
+/* shared tools */
+.sh-tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:8px;margin-top:12px}
+.sh-tool{text-align:left;font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--c);border-radius:8px;padding:9px 12px;cursor:pointer;min-width:0}
+.sh-tool:hover{background:var(--panel2)}
+.sh-tool[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--c)}
+.sh-tool .nm{font:700 16px/1.15 var(--f-display);display:block}
+.sh-tool .cat{font:600 10px/1 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--c)}
+.sh-tool .ct{display:block;font:12px/1.4 var(--f-mono);color:var(--muted);margin-top:4px}
+.sh-tool .drift{color:var(--chg)}
+table.shm{border-collapse:collapse;width:100%;font-size:12.5px;min-width:1100px}
+.shm th,.shm td{border-top:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.shm thead th{font:600 11px/1.2 var(--f-body);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);border-top:0;vertical-align:bottom;border-bottom:2px solid var(--line)}
+.shm thead th.t{border-bottom-color:var(--c);min-width:72px}
+.th-btn{all:unset;cursor:pointer;font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit}.th-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.shm thead th.t.sel,.shm td.sel{background:color-mix(in srgb,var(--accent) 9%,var(--panel))}
+.shm tr.grp th{font:600 11px/1 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);background:var(--panel2);padding:6px 8px}
+.shm td.clc{font:500 12.5px/1.3 var(--f-mono);white-space:nowrap}
+.shm td.clc small{display:block;font-weight:400;color:var(--muted);font-size:11px}
+.shm td.v{font:12px/1.3 var(--f-mono);white-space:nowrap;font-variant-numeric:tabular-nums}
+.shm td.v.off{color:var(--muted)}
+.shm td.v.drift{color:var(--chg);font-weight:600}
+.shm td.v small{display:block;color:var(--muted);font-weight:400;font-size:10.5px}
+.shm td.ten{min-width:260px}
+.chip.hit{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.chip.mesh::after{content:"⬡"/"";margin-left:4px;color:var(--k-net);font-size:10px}
+.sh-detail{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--c);border-radius:8px;padding:14px 16px;margin-top:12px}
+.sh-detail h2{font:700 22px/1.15 var(--f-display);margin:0;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.sh-detail h2 small{font:400 12px var(--f-mono);color:var(--muted)}
+.sh-detail .load{margin:6px 0 0;max-width:110ch}
+.sh-detail .stats{border:0;padding:10px 0 4px}
+.sh-cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:10px;margin-top:10px}
+.sh-org{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:10px;margin-top:8px}
+.sh-org .pcard h4 span{color:var(--muted);font-weight:400}
+.sh-h{font:700 20px/1 var(--f-display);margin:26px 0 0}
+@media (prefers-reduced-motion:no-preference){.sh-tool{transition:background .12s}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="#overview" aria-label="Field Guide home"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"> <defs> <linearGradient id="fg-bg" x1="0" y1="0" x2="0" y2="1"> <stop offset="0" stop-color="#11809f"/> <stop offset="1" stop-color="#0a5468"/> </linearGradient> <clipPath id="fg-clip"><rect width="64" height="64" rx="14"/></clipPath> </defs> <rect width="64" height="64" rx="14" fill="url(#fg-bg)"/> <g clip-path="url(#fg-clip)" fill="none" stroke="#ffffff" stroke-opacity=".14" stroke-width="1.5"> <path d="M-4 52 C12 45 24 50 36 46 S58 38 70 41"/> <path d="M-4 60 C12 54 26 57 38 54 S58 48 70 50"/> <path d="M-4 14 C10 9 18 13 26 9"/> <path d="M44 8 C52 5 60 9 70 6"/> </g> <g fill="none" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"> <path d="M32 12 V53"/> <path d="M22 24 L32 13 L42 24"/> <path d="M18 36 L32 23 L46 36"/> <path d="M14 48 L32 33 L50 48"/> </g> <g fill="#ffffff"> <circle cx="32" cy="11" r="3.6"/> <circle cx="22" cy="24" r="2.5"/><circle cx="42" cy="24" r="2.5"/> <circle cx="18" cy="36" r="2.5"/><circle cx="46" cy="36" r="2.5"/> <circle cx="14" cy="48" r="2.5"/><circle cx="50" cy="48" r="2.5"/> </g> <circle cx="32" cy="11" r="1.6" fill="#0a5468"/> </svg><h1>Field Guide<small id="sub">loading snapshot…</small></h1></a>
+  <nav class="tabs" aria-label="Views">
+    <a href="#overview" data-v="overview">Overview</a>
+    <a href="#apps" data-v="apps">By app</a>
+    <a href="#teams" data-v="teams">Teams</a>
+    <a href="#topology" data-v="topology">Topology</a>
+    <a href="#architecture" data-v="architecture">Architecture</a>
+    <a href="#shared" data-v="shared">Shared</a>
+    <a href="#blast" data-v="blast">Blast radius</a>
+    <a href="#inventory" data-v="inventory">Inventory</a>
+    <a href="#changes" data-v="changes">Changes<span class="badge" id="chg-badge" hidden></span></a>
+  </nav>
+</div></header>
+
+<main class="wrap">
+  <div class="stats" id="stats"></div>
+  <div id="banner"></div>
+  <details class="about"><summary>How this is built</summary><p class="note">Built daily from Cloud Asset Inventory at org scope, plus Cloud Functions, Redis and Cloud SQL details for prod and shared projects (function ingress, state, capacity, secrets and published topics are in Inventory). Cloud Run counts leave out the services that back Gen2 Cloud Functions. GKE workloads are Deployments and StatefulSets; DaemonSets are used only to find shared tools. App grouping comes from <code>config/overrides.yaml</code>: project labels first, then name patterns.</p></details>
+  <div class="controls" id="controls">
+    <input id="q" type="search" placeholder="Filter by app, namespace, workload, project, cluster or service name" aria-label="Filter">
+    <div class="seg" id="envseg" role="group" aria-label="Environment">
+      <button type="button" data-env="all" aria-pressed="true">All envs</button>
+      <button type="button" data-env="prod" aria-pressed="false">Prod</button>
+      <button type="button" data-env="nonprod" aria-pressed="false">Non-prod</button>
+    </div>
+  </div>
+  <section class="view" id="v-overview"></section>
+  <section class="view" id="v-apps" hidden></section>
+  <section class="view" id="v-teams" hidden></section>
+  <section class="view" id="v-topology" hidden></section>
+  <section class="view" id="v-architecture" hidden></section>
+  <section class="view" id="v-shared" hidden></section>
+  <section class="view" id="v-blast" hidden></section>
+  <section class="view" id="v-inventory" hidden></section>
+  <section class="view" id="v-changes" hidden></section>
+</main>
+
+<script src="panel.js"></script>
+<script>
+const SVC={fn:['Cloud Functions','--fn'],run:['Cloud Run','--run'],sql:['Cloud SQL','--sql'],redis:['Memorystore Redis','--redis'],spanner:['Spanner','--spanner'],composer:['Composer','--composer'],gae:['App Engine','--gae']};
+const SVC_ORDER=['fn','run','sql','redis','spanner','composer','gae'];
+const CAT={finding:'Findings',shared:'Shared tools',project:'Projects',cluster:'GKE clusters',namespace:'Namespaces',fn:'Cloud Functions',run:'Cloud Run',sql:'Cloud SQL',redis:'Redis',spanner:'Spanner',composer:'Composer',gae:'App Engine'};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const own=(o,k)=>!!o&&Object.prototype.hasOwnProperty.call(o,k);   // hash-derived keys must not hit prototype props
+/* Hash: #<view>[/<arg>][!<panel ref>]. The detail panel's ref (panel.js) rides after "!", so links into a view keep working. */
+const hashMain=()=>location.hash.slice(1).split('!')[0];
+function hashRef(){const i=location.hash.indexOf('!');if(i<0)return '';try{return decodeURIComponent(location.hash.slice(i+1))}catch(e){return ''}}
+function hashArg(){try{return decodeURIComponent(hashMain().split('/').slice(1).join('/')||'')}catch(e){return ''}}
+let S=null,DIFF=null,ARCH=null,DOM={},DOMS=[],NSROWS=[];
+let Q='',ENV='all';
+const isProd=e=>e==='prod';
+const envOk=e=>ENV==='all'||(ENV==='prod'?isProd(e):!isProd(e));
+const hit=(...ss)=>!Q||ss.some(s=>String(s).toLowerCase().includes(Q));
+// GKE workloads (namespace.workloads, from 2026-11-13): names are searchable; a match shows the workload under its namespace
+const WLK={deploy:'Deployment',sts:'StatefulSet',ds:'DaemonSet'};
+const wlNames=v=>(v?.workloads||[]).map(w=>w.name);
+function wlHits(c,n,v){
+  // the namespace chip already shows a namespace-name match (workload names often start with it): no list then
+  if(!Q||n.toLowerCase().includes(Q))return '';const all=(v?.workloads||[]).filter(w=>w.name.toLowerCase().includes(Q));if(!all.length)return '';
+  const CAP=8,ws=all.slice(0,CAP),more=all.length-ws.length;
+  return `<div class="chips wl-hits">${ws.map(w=>`<span class="chip fgp-click" style="--c:var(--gke)" data-ref="${esc(`wl:${c.project}/${c.name}/${n}/${w.k}/${w.name}`)}" title="${esc(`${w.name}\n${WLK[w.k]} in ${n}${w.version?' · v'+w.version:''}`)}"><span class="z">${esc(n)} ›</span> ${esc(w.name)}</span>`).join('')}${more?`<span class="chip fgp-click" style="--c:var(--gke)" data-ref="${esc(`ns:${c.project}/${c.name}/${n}`)}">+${more} more in ${esc(n)}</span>`:''}</div>`;
+}
+const envTag=e=>`<span class="env ${isProd(e)?'prod':''}">${esc(e)}</span>`;
+const svcs=(p,k)=>(S.projects[p]?.services?.[k])||[];
+const total=c=>Object.values(c.namespaces).reduce((a,v)=>a+v.deploy+v.sts,0);
+
+// Behind oauth2-proxy, data/ requests answer 401 once the login session has expired (instead of redirecting to Google).
+function signedOut(){const b=document.getElementById('banner');if(b&&!b.querySelector('.signed-out'))b.insertAdjacentHTML('afterbegin','<div class="banner signed-out" role="alert"><b>Your sign-in has expired.</b> <a href="" style="color:inherit">Reload the page</a> to sign in again.</div>')}
+async function getJSON(u){const r=await fetch(u,{cache:'no-cache'});if(r.status===401){signedOut();throw new Error('signed out')}if(!r.ok)throw new Error(`${u}: HTTP ${r.status}`);return r.json()}
+async function boot(){
+  try{S=await window.__SNAP}catch(e){
+    document.getElementById('banner').innerHTML=`<div class="error"><b>No snapshot found.</b> ${esc(e.message)}<p class="note">Run <code>make run-fixtures</code> (or <code>footprint run</code>) and serve this folder with <code>make serve</code>. Opening the file directly won't work, because the page loads <code>data/latest.json</code> over HTTP.</p></div>`;
+    document.getElementById('sub').textContent='no snapshot';return}
+  [DIFF,TREND]=await Promise.all([window.__DIFF,window.__TREND]);   // started in <head>, alongside latest.json
+  if(DIFF&&DIFF.to!==S.meta.snapshotDate)DIFF=null;   // caught a run mid-write: latest.json is written last
+  DOMS=S.domains;DOMS.forEach(d=>DOM[d.id]=d);
+  S.clusters.forEach(c=>Object.entries(c.namespaces).forEach(([ns,v])=>{if(v.system)return;NSROWS.push({c,ns,v,d:v.deploy,s:v.sts,env:v.env,dom:DOM[v.domain]})}));
+  const g=new Date(S.meta.generatedAt);
+  document.getElementById('sub').textContent=`org ${S.meta.org.name} · snapshot ${S.meta.snapshotDate} · refreshed ${g.toLocaleString()}`;
+  const ageH=(Date.now()-g.getTime())/36e5,warn=S.meta.warnings||[],ban=[];
+  if(ageH>36)ban.push(`<b>Stale data:</b> this snapshot is ${Math.round(ageH)} hours old. The daily run may have failed.`);
+  if(warn.length)ban.push(`<b>Partial data:</b> ${warn.length} lookup${warn.length>1?'s':''} failed in this run, so some details are missing: ${warn.slice(0,3).map(esc).join('; ')}${warn.length>3?' …':''}`);
+  document.getElementById('banner').insertAdjacentHTML('beforeend',ban.map(b=>`<div class="banner" role="status">${b}</div>`).join(''));
+  const n=DIFF?.changes?.length||0;const b=document.getElementById('chg-badge');if(n){b.textContent=n;b.hidden=false}
+  renderStats();panelInit();render();
+}
+
+function renderStats(){
+  const t={};SVC_ORDER.forEach(k=>t[k]=0);
+  Object.values(S.projects).forEach(p=>SVC_ORDER.forEach(k=>t[k]+=(p.services[k]||[]).length));
+  let apps=0,dep=0;S.clusters.forEach(c=>Object.values(c.namespaces).forEach(v=>{if(!v.system)apps++;dep+=v.deploy+v.sts}));
+  const kc=k=>S.clusters.filter(c=>(c.kind||(/composer/.test(c.name)?'composer':c.env==='sandbox'?'sandbox':'app'))===k).length;
+  const extra=[kc('composer')&&`+${kc('composer')} Composer`,kc('sandbox')&&`+${kc('sandbox')} sandbox`].filter(Boolean).join(' · ');
+  const parts=[[kc('app'),'GKE clusters'+(extra?` (${extra})`:''),'--gke'],[Object.keys(S.projects).length,'projects',null],[apps,'app namespaces','--gke'],[dep,'GKE workloads','--gke']].concat(SVC_ORDER.map(k=>[t[k],SVC[k][0],SVC[k][1]]));
+  document.getElementById('stats').innerHTML=parts.map(([n,l,c])=>`<div class="stat"><b>${n}</b><span>${c?`<i class="key" style="background:var(${c})"></i>`:''}${esc(l)}</span></div>`).join('');
+}
+
+/* ---------- by app ---------- */
+function svcSummary(p,keys){return keys.filter(k=>svcs(p,k).length).map(k=>`<span class="chip" style="--c:var(${SVC[k][1]})">${SVC[k][0]} <span class="n">×${svcs(p,k).length}</span></span>`).join('')}
+function nameList(p,keys){
+  const items=[];keys.forEach(k=>svcs(p,k).forEach(x=>{
+    let extra=x.location||'';if(k==='sql'&&x.version)extra=[x.version,x.ha===true?'HA':x.ha===false?'zonal':'',x.vcpu?x.vcpu+' vCPU':'',x.replicaOf?'replica of '+x.replicaOf:''].filter(Boolean).join(' · ');
+    if(k==='redis'&&x.tier)extra=`${x.tier} ${x.sizeGb||''} GB`;if(k==='fn'&&x.trigger)extra=[x.trigger,x.vpcConnector,x.ingress==='all'?'ingress: all':'',x.state&&x.state!=='ACTIVE'?x.state:''].filter(Boolean).join(' · ');
+    items.push(`${SVC[k][0].split(' ').pop()}: ${x.name}${extra?' ('+extra+')':''}`)}));
+  if(!items.length)return '';
+  return `<details class="names"><summary>Show ${items.length} name${items.length>1?'s':''}</summary><ul>${items.map(i=>`<li>${esc(i)}</li>`).join('')}</ul></details>`;
+}
+function renderApps(){
+  const out=[];
+  DOMS.forEach(d=>{
+    const rows=NSROWS.filter(r=>r.dom===d&&envOk(r.env));
+    const projs=Object.keys(S.projects).filter(p=>S.projects[p].domain===d.id&&envOk(S.projects[p].env)).sort();
+    const text=[d.name,...rows.map(r=>r.ns+' '+r.c.name+' '+r.c.project),...rows.flatMap(r=>wlNames(r.v)),...projs.flatMap(p=>[p,...SVC_ORDER.flatMap(k=>svcs(p,k).map(x=>x.name))])];
+    if(!hit(...text))return;
+    if(!rows.length&&!projs.some(p=>SVC_ORDER.some(k=>svcs(p,k).length)))return;
+    const byCl={};rows.forEach(r=>{const k=r.c.project+'/'+r.c.name;(byCl[k]=byCl[k]||{c:r.c,rs:[]}).rs.push(r)});
+    const gke=Object.values(byCl).sort((a,b)=>a.c.name.localeCompare(b.c.name)).map(g=>`<div class="grp"><div class="grp-h">${esc(g.c.name)} ${envTag(g.c.env)} <span class="rg">${esc(g.c.project)} · ${esc(g.c.location)}</span></div><div class="chips">${
+        g.rs.sort((a,b)=>b.d+b.s-a.d-a.s).map(r=>`<span class="chip fgp-click" style="--c:var(--gke)" data-ref="${esc(`ns:${r.c.project}/${r.c.name}/${r.ns}`)}" title="${r.d} deployments, ${r.s} statefulsets">${esc(r.ns)} <span class="n">${r.d+r.s}</span></span>`).join('')}</div>${g.rs.map(r=>wlHits(r.c,r.ns,r.v)).join('')}</div>`).join('')||`<div class="empty">Not on GKE</div>`;
+    const lane=keys=>{
+      const ps=projs.filter(p=>keys.some(k=>svcs(p,k).length));
+      if(!ps.length)return '<div class="empty">None</div>';
+      return ps.map(p=>{const regs=[...new Set(keys.flatMap(k=>svcs(p,k).map(x=>x.region)))].join(', ');
+        return `<div class="grp"><div class="grp-h">${esc(p)} ${envTag(S.projects[p].env)} <span class="rg">${esc(regs)}</span></div><div class="chips">${svcSummary(p,keys)}</div>${nameList(p,keys)}</div>`}).join('');
+    };
+    const folder=projs.length?S.projects[projs[0]].folders.slice(1).join(' › '):'';
+    const notes=projs.filter(p=>S.projects[p].note).map(p=>`<span class="flag">${esc(p)}: ${esc(S.projects[p].note)}</span>`).join(' ');
+    out.push(`<article class="dom" id="d-${d.id}">
+      <div><h3>${esc(d.name)}</h3><div class="meta">${esc(folder||'')}<br>${rows.length} namespace${rows.length===1?'':'s'} · ${projs.length} project${projs.length===1?'':'s'}</div>${d.flag?`<span class="flag">${esc(d.flag)}</span>`:''}${d.shared?`<span class="flag" style="color:var(--gke)">Includes the shared GKE host projects</span>`:''}${notes}</div>
+      <div><div class="lane-h"><i class="key" style="background:var(--gke)"></i>Runs in GKE · cluster › namespace</div>${gke}</div>
+      <div><div class="lane-h"><i class="key" style="background:var(--fn)"></i>Serverless</div>${lane(['fn','run','gae','composer'])}</div>
+      <div><div class="lane-h"><i class="key" style="background:var(--sql)"></i>Data stores</div>${lane(['sql','redis','spanner'])}</div>
+    </article>`);
+  });
+  document.getElementById('v-apps').innerHTML=out.join('')||'<p class="empty">Nothing matches that filter.</p>';
+}
+
+/* ---------- overview ---------- */
+/* Findings come from footprint/findings.py (snapshot "findings"); this page only filters and groups them. */
+const RULES={'open-internet':'Open to the internet','deprecated-tool':'Deprecated tooling','eol-version':'End-of-life versions',
+  'no-ha':'No high availability','fn-ingress-all':'Functions open to all traffic','fn-not-active':'Functions not active',
+  'deprecated-runtime':'Old function runtimes','no-owner':'Ownership gaps','stage-in-prod':'Stage resources in prod',
+  'version-drift':'Shared tool version drift','not-meshed':'Outside the mesh','unknown-consumer':'No known consumer'};
+const SEVS=['high','medium','low'];
+let OVSEV='all';
+const fdTeam=f=>f.team?`<a href="#teams/${encodeURIComponent(f.team)}">${esc(tmName(f.team))}</a>`:'no team';
+function fdRow(f){
+  const a=f.accepted;
+  return `<div class="fd"><span class="sev ${f.sev}">${f.sev}</span><div><a class="t" href="${esc(f.link||'#overview')}">${esc(f.title)}</a><div class="det">${esc(f.detail)}</div>
+    <div class="where">${[f.project,f.cluster].filter(Boolean).map(esc).join(' · ')}${f.project||f.cluster?' · ':''}${fdTeam(f)}</div>
+    ${a?`<div class="acc"><b>Accepted</b> by ${esc(a.owner)}${a.until?` until ${esc(a.until)}`:''}: ${esc(a.reason)}</div>`:''}
+    ${f.acceptExpired?`<div class="acc lapsed">Acceptance lapsed on ${esc(f.acceptExpired)}: renew it in findings.ignore or fix it.</div>`:''}
+    ${f.stale?`<div class="acc lapsed">Not re-checked today (${esc(f.stale.reason)}); last seen ${esc(f.stale.lastSeen)}.</div>`:''}
+    <div class="fid">${ageTag(f)}<span>${esc(f.id)}</span>${a?'':`<button type="button" data-accept="${esc(f.id)}" title="Copy a findings.ignore entry for config/overrides.yaml">Copy accept entry</button>`}</div></div>${f.env?envTag(f.env):''}</div>`;
+}
+// Ages come from findings.first_seen (Python). Before meta.firstSeenFrom nothing was tracked, so a finding first seen
+// that day may be older: say "seen since" instead of claiming an age.
+const OLD_DAYS=30;
+function ageTxt(f){
+  if(f.ageDays==null)return '';
+  if(f.firstSeen===S.meta.firstSeenFrom)return `seen since ${f.firstSeen}`;
+  return f.ageDays===0?'new today':`open ${f.ageDays} day${f.ageDays===1?'':'s'}`;
+}
+const ageTag=f=>{const t=ageTxt(f);return t?`<span class="age${f.ageDays>=OLD_DAYS?' old':''}" title="first seen ${esc(f.firstSeen)}">${esc(t)}</span>`:''};
+function acceptSnippet(id){
+  const d=new Date(Date.now()+90*864e5).toISOString().slice(0,10);
+  return `  - id: ${id}\n    reason: <why this is acceptable>\n    owner: group:<team-admins>@example.com\n    until: ${d}\n`;
+}
+function bindAccept(el){
+  el.querySelectorAll('[data-accept]').forEach(b=>b.addEventListener('click',()=>{
+    navigator.clipboard?.writeText(acceptSnippet(b.dataset.accept)).then(()=>{b.textContent='Copied: paste under findings.ignore';setTimeout(()=>b.textContent='Copy accept entry',2500)},()=>{b.textContent='Copy failed'})}));
+}
+const fdMatch=f=>envOk(f.env||'shared')&&hit(f.title,f.detail,f.project||'',f.cluster||'',f.team?tmName(f.team):'',RULES[f.rule]||f.rule,f.id);
+const fdShown=()=>(S.findings||[]).filter(f=>!f.accepted&&fdMatch(f));
+const fdAccepted=()=>(S.findings||[]).filter(f=>f.accepted&&fdMatch(f));
+/* ---------- overview dashboard ---------- */
+// Everything numeric here comes from the snapshot (findings, posture) or data/trend.json, both built in Python.
+let TREND=null,OVRULE='',OVTABLE=false,OVTTABLE=false;const OVOPEN=new Set();
+const SEVC={high:'var(--sev-high)',medium:'var(--sev-med)',low:'var(--sev-low)'};
+const fmt=n=>Number(n).toLocaleString();
+const sevLegend=()=>`<div class="legend" aria-hidden="true">${SEVS.map(k=>`<span><i style="background:${SEVC[k]}"></i>${k[0].toUpperCase()+k.slice(1)}</span>`).join('')}</div>`;
+function niceStep(raw){if(raw<=1)return 1;const p=10**Math.floor(Math.log10(raw)),n=raw/p;return (n<=1?1:n<=2?2:n<=5?5:10)*p}
+function spark(vals){
+  if(vals.length<2)return '';
+  const w=88,h=26,max=Math.max(...vals),min=Math.min(...vals),r=max-min||1;
+  const pts=vals.map((v,i)=>[2+i*(w-6)/(vals.length-1),h-4-(v-min)/r*(h-8)]);
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><polyline points="${pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" fill="none" stroke="var(--muted)" stroke-opacity=".7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${pts.at(-1)[0].toFixed(1)}" cy="${pts.at(-1)[1].toFixed(1)}" r="3.5" fill="var(--accent)" stroke="var(--panel)" stroke-width="2"/></svg>`;
+}
+// stat tile: label · value · delta vs the previous day (▲▼ + color by whether that direction is good) · sparkline
+function tile(label,value,o={}){
+  let d='';
+  if(o.delta!=null){const up=o.delta>0,good=o.delta===0||o.goodDown==null?null:(up!==o.goodDown);   // goodDown null: neutral
+    d=`<span class="delta" style="color:${good===null?'var(--muted)':good?'var(--add)':'var(--del)'}">${o.delta===0?'No change':`${up?'▲':'▼'} ${fmt(Math.abs(o.delta))}`}<small> vs ${esc(o.since)}</small></span>`}
+  return `<div class="tile"><div class="lbl">${esc(label)}</div><div class="val">${value}</div>${d}${o.note?`<div class="tnote">${o.note}</div>`:''}${spark(o.spark||[])}</div>`;
+}
+function teamRows(all){
+  const tc={};all.forEach(f=>{const k=f.team||'';(tc[k]=tc[k]||{high:0,medium:0,low:0})[f.sev]++});
+  return Object.entries(tc).map(([t,c])=>({t,c,tot:c.high+c.medium+c.low}))
+    .sort((a,b)=>b.c.high-a.c.high||b.c.medium-a.c.medium||b.tot-a.tot||tmName(a.t).localeCompare(tmName(b.t)));
+}
+function teamBars(rows){
+  const top=rows.slice(0,8),rest=rows.slice(8);
+  if(rest.length){const o={high:0,medium:0,low:0};rest.forEach(r=>SEVS.forEach(k=>o[k]+=r.c[k]));top.push({other:rest.length,c:o,tot:o.high+o.medium+o.low})}
+  const max=Math.max(1,...top.map(r=>r.tot));
+  return top.map(r=>{
+    const name=r.other?`Other (${r.other} teams)`:(r.t?tmName(r.t):'No team');
+    const segs=SEVS.filter(k=>r.c[k]).map(k=>`<span style="flex:${r.c[k]} 0 0;background:${SEVC[k]}" data-tip="${esc(`${r.c[k]} ${k}\n${name}`)}"></span>`).join('');
+    const label=`${name}: ${SEVS.filter(k=>r.c[k]).map(k=>`${r.c[k]} ${k}`).join(', ')}`;
+    return `<div class="hb-row" role="listitem" aria-label="${esc(label)}">${r.t&&!r.other?`<a class="hb-name" href="#teams/${encodeURIComponent(r.t)}" title="${esc(name)}">${esc(name)}</a>`:`<span class="hb-name">${esc(name)}</span>`}<div class="hb-track"><div class="hb-stack" style="width:${(r.tot/max*100).toFixed(1)}%">${segs}</div></div><span class="hb-val">${r.tot}</span></div>`;
+  }).join('');
+}
+function teamTable(rows){
+  return `<table class="ovt"><thead><tr><th>Team</th><th>High</th><th>Med</th><th>Low</th></tr></thead><tbody>${rows.map(({t,c})=>`<tr><td>${t?`<a href="#teams/${encodeURIComponent(t)}">${esc(tmName(t))}</a>`:'No team'}</td>${SEVS.map(k=>`<td class="${c[k]?k[0]:'z'}">${c[k]||'·'}</td>`).join('')}</tr>`).join('')||'<tr><td colspan="4" class="empty">None</td></tr>'}</tbody></table>`;
+}
+function ruleBars(all){
+  const by={};all.forEach(f=>{by[f.rule]=(by[f.rule]||0)+1});
+  const rows=Object.entries(by).sort((a,b)=>b[1]-a[1]||(RULES[a[0]]||a[0]).localeCompare(RULES[b[0]]||b[0]));
+  const max=Math.max(1,...rows.map(r=>r[1]));
+  return rows.map(([r,n])=>`<button type="button" class="hb-row hb-btn" data-rule="${esc(r)}" aria-pressed="${OVRULE===r}" data-tip="${esc(`${n} finding${n===1?'':'s'}\n${RULES[r]||r}\n${OVRULE===r?'Click to show all':'Click to show only these below'}`)}"><span class="hb-name">${esc(RULES[r]||r)}</span><span class="hb-track"><span class="hb-bar" style="display:block;width:${(n/max*100).toFixed(1)}%"></span></span><span class="hb-val">${n}</span></button>`).join('')
+    ||'<p class="empty">No findings match.</p>';
+}
+function meters(){
+  const P=S.posture||[];
+  if(!P.length)return '<p class="empty">No posture data in this snapshot (it predates the Overview charts).</p>';
+  return P.map(m=>{const pct=m.ok/m.total*100,c=pct>=90?'var(--accent)':pct>=60?'var(--sev-med)':'var(--sev-high)';
+    return `<div class="mt-row" tabindex="0" data-tip="${esc(`${m.ok} of ${m.total}\n${m.label}`)}" aria-label="${esc(`${m.label}: ${Math.round(pct)}%, ${m.ok} of ${m.total}`)}"><span>${esc(m.label)}</span><span class="mt-val"><b>${Math.round(pct)}%</b><small>${m.ok}/${m.total}</small></span><div class="mt-track"><div class="mt-fill" style="width:${pct.toFixed(1)}%;background:${c}"></div></div></div>`}).join('');
+}
+function trendTable(){
+  const D=(TREND?.days||[]).slice().reverse();
+  return `<div style="max-height:230px;overflow:auto"><table class="ovt"><thead><tr><th>Day</th><th>High</th><th>Med</th><th>Low</th><th>In prod</th></tr></thead><tbody>${D.map(d=>`<tr><td>${esc(d.date)}</td>${SEVS.map(k=>`<td class="${d.open[k]?k[0]:'z'}">${d.open[k]||'·'}</td>`).join('')}<td>${d.openProd}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function trendBox(){
+  const D=TREND?.days||[];
+  if(D.length<2)return `<p class="empty">The trend starts after the second daily run${D.length?` (first snapshot: ${esc(D[0].date)})`:''}.</p>`;
+  const L=D.at(-1);
+  return `<div class="trend" id="ov-trend" role="img" aria-label="${esc(`Open findings per day, ${D[0].date} to ${L.date}. Latest: ${L.open.high} high, ${L.open.medium} medium, ${L.open.low} low.`)}"></div>`;
+}
+// Line chart: one line per severity, shared y axis from 0, end labels when they don't collide, crosshair + tooltip.
+function drawTrend(){
+  const box=document.getElementById('ov-trend');if(!box||!TREND)return;
+  const D=TREND.days,n=D.length,W=Math.max(260,box.clientWidth),H=210,m={l:36,r:70,t:12,b:26},iw=W-m.l-m.r,ih=H-m.t-m.b;
+  const max=Math.max(1,...D.flatMap(d=>SEVS.map(k=>d.open[k]))),step=niceStep(max/4),top=Math.ceil(max/step)*step;
+  const x=i=>m.l+i*iw/(n-1),y=v=>m.t+ih-v/top*ih,sd=d=>{const [,mo,da]=d.split('-');return `${+mo}/${+da}`};
+  let g='';
+  for(let v=0;v<=top;v+=step)g+=`<line x1="${m.l}" x2="${m.l+iw}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text class="ax" x="${m.l-6}" y="${y(v)+4}" text-anchor="end">${fmt(v)}</text>`;
+  const ticks=[...new Set([0,Math.round((n-1)/2),n-1])];
+  ticks.forEach(i=>g+=`<text class="ax" x="${x(i)}" y="${H-6}" text-anchor="${i===0?'start':i===n-1?'end':'middle'}">${sd(D[i].date)}</text>`);
+  SEVS.forEach(k=>{g+=`<polyline points="${D.map((d,i)=>`${x(i).toFixed(1)},${y(d.open[k]).toFixed(1)}`).join(' ')}" fill="none" stroke="${SEVC[k]}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x(n-1)}" cy="${y(D[n-1].open[k])}" r="4" fill="${SEVC[k]}" stroke="var(--panel)" stroke-width="2"/>`});
+  // end labels, only where they sit 13px apart (otherwise the legend and tooltip carry identity)
+  const ends=SEVS.map(k=>({k,y:y(D[n-1].open[k]),v:D[n-1].open[k]})).sort((a,b)=>a.y-b.y);
+  ends.forEach((e,i)=>{if((i===0||e.y-ends[i-1].y>=13)&&(i===ends.length-1||ends[i+1].y-e.y>=13))g+=`<text class="end" x="${m.l+iw+8}" y="${e.y+4}">${e.v} ${e.k}</text>`});
+  g+=`<g id="xh" style="display:none"><line y1="${m.t}" y2="${m.t+ih}" stroke="var(--muted)" stroke-width="1"/>${SEVS.map(k=>`<circle r="4" fill="${SEVC[k]}" stroke="var(--panel)" stroke-width="2" data-k="${k}"/>`).join('')}</g>`;
+  g+=`<rect x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent" id="xh-hit"/>`;
+  box.innerHTML=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${g}</svg>`;
+  const xh=box.querySelector('#xh'),hit=box.querySelector('#xh-hit');
+  hit.addEventListener('pointermove',e=>{
+    const r=hit.getBoundingClientRect(),i=Math.max(0,Math.min(n-1,Math.round((e.clientX-r.left)/r.width*(n-1)))),d=D[i];
+    xh.style.display='';xh.querySelector('line').setAttribute('x1',x(i));xh.querySelector('line').setAttribute('x2',x(i));
+    xh.querySelectorAll('circle').forEach(c=>{c.setAttribute('cx',x(i));c.setAttribute('cy',y(d.open[c.dataset.k]))});
+    const tot=d.open.high+d.open.medium+d.open.low;
+    showTip(`${tot} open\n${d.date}\n${SEVS.map(k=>`${d.open[k]} ${k}`).join(' · ')}\n${d.openProd} in prod`,e.clientX,e.clientY);
+  });
+  hit.addEventListener('pointerleave',()=>{xh.style.display='none';hideTip()});
+}
+/* ---------- manager view: period summary, team scorecard, what's coming up ---------- */
+// Periods: the last run's diff plus the 7d / 30d windows from data/diffs/index.json (pipeline.window_diffs). Their
+// finding changes carry team and sev (diff.py), so per-team new/resolved here is counting, not deciding.
+let OVPER='',OVSCALL=false;
+function ovPeriods(){
+  const out=[];
+  ((DIDX&&DIDX.windows)||[]).slice().reverse().forEach(w=>out.push({id:w.id,label:w.label,file:w.file}));
+  if(DIFF?.from)out.push({id:'last',label:'Since '+DIFF.from,d:DIFF});
+  return out;
+}
+function ovPeriodDiff(p){
+  if(!p)return null;if(p.d)return p.d;
+  const D=DCACHE[p.id];
+  if(D===undefined){DCACHE[p.id]=null;getJSON(p.file).then(j=>{DCACHE[p.id]=j}).catch(e=>{DCACHE[p.id]={error:e.message}}).finally(()=>{if(current()==='overview')renderOverview()})}
+  return D&&!D.error?D:null;
+}
+const chgMatch=c=>envOk(c.env||'shared')&&hit(c.project||'',c.name,c.detail||'',c.team?tmName(c.team):'');
+function periodData(D){
+  if(!D)return null;
+  const fc=(D.changes||[]).filter(c=>c.category==='finding'&&chgMatch(c));
+  const rows=(TREND?.days||[]),a=rows.find(r=>r.date===D.from),b=rows.find(r=>r.date===D.to);
+  const post=(S.posture||[]).map(m=>{const x=a?.posture?.[m.id],y=b?.posture?.[m.id]||[m.ok,m.total];
+    return {label:m.label,from:x?Math.round(x[0]/x[1]*100):null,to:Math.round(y[0]/y[1]*100)}});
+  return {D,nNew:fc.filter(c=>c.change==='added').length,nRes:fc.filter(c=>c.change==='removed').length,fc,
+    inv:(D.changes||[]).filter(c=>c.category!=='finding'&&chgMatch(c)).length,post};
+}
+function periodCard(per,P,unf){
+  const ps=ovPeriods();
+  const seg=ps.length>1?`<div class="seg" role="group" aria-label="Period" style="margin-left:auto">${ps.map(p=>`<button type="button" data-per="${esc(p.id)}" aria-pressed="${p.id===per?.id}">${esc(p.id==='last'?'Last run':p.label.replace('Last ',''))}</button>`).join('')}</div>`:'';
+  let body;
+  if(!per)body='<p class="empty">No earlier snapshot to compare with yet. This fills in after the next daily run.</p>';
+  else if(!P)body='<p class="empty">Loading…</p>';
+  else{const net=P.nNew-P.nRes,st=P.D.findingStats;
+    body=`<div class="per-grid"><div><p class="per-sub">${esc(P.D.from)} → ${esc(P.D.to)}${per.id==='last'?'':' (net change across the window)'}</p>
+      <div class="per-nums"><div class="stat"><b>${P.nNew}</b><span>new findings</span></div><div class="stat"><b style="color:var(--add)">${P.nRes}</b><span>resolved</span></div>
+        <div class="stat"><b style="color:${net>0?'var(--del)':net<0?'var(--add)':'var(--ink)'}">${net>0?'+':''}${net}</b><span>net</span></div><div class="stat"><b>${P.inv}</b><span>inventory changes</span></div></div>
+      ${unf&&st?.medianDaysToResolve!=null?`<p class="per-sub">Median time to resolve: <b>${st.medianDaysToResolve} day${st.medianDaysToResolve===1?'':'s'}</b> (${st.resolvedWithAge} with a known start date).</p>`:''}</div>
+      ${P.post.length?`<div class="per-post">${P.post.map(m=>`<span>${esc(m.label)}</span><span>${m.from==null?`${m.to}%`:`${m.from}% → <b class="${m.to>m.from?'up':m.to<m.from?'down':''}">${m.to}%</b>`}</span>`).join('')}</div>`:''}</div>`}
+  return `<section class="ov-card ov-wide"><h2>${esc(per?.id==='last'?'Last run':per?.label||'Period')}<small>findings and prod posture</small>${seg}</h2>${body}</section>`;
+}
+function scoreRows(all,acc,P){
+  const T={};const row=t=>T[t]=T[t]||{t,high:0,medium:0,low:0,old:0,oldest:null,nNew:0,nRes:0,acc:0};
+  // oldestFloor: the oldest one was already open when tracking started, so its age is "at least"
+  all.forEach(f=>{const r=row(f.team||'');r[f.sev]++;if(f.ageDays>=OLD_DAYS)r.old++;
+    if(f.ageDays!=null&&(r.oldest==null||f.ageDays>r.oldest)){r.oldest=f.ageDays;r.oldestFloor=f.firstSeen===S.meta.firstSeenFrom}});
+  acc.forEach(f=>row(f.team||'').acc++);
+  (P?.fc||[]).forEach(c=>{const r=row(c.team||'');c.change==='added'?r.nNew++:c.change==='removed'?r.nRes++:0});
+  return Object.values(T).sort((a,b)=>b.high-a.high||b.old-a.old||(b.high+b.medium+b.low)-(a.high+a.medium+a.low)||tmName(a.t).localeCompare(tmName(b.t)));
+}
+function scoreMail(id){ // small envelope: drafts the team's open findings to its contact
+  const t=tmIndex().byId[id];if(!t)return '';
+  const fs=fdShown().filter(f=>f.team===id),h=teamFindingsMail(t,fs);
+  return h?` <a class="sc-mail" href="${esc(h)}" title="Email ${esc(tmMailTo(tmContact(id)).join(', '))} about these findings" aria-label="Email ${esc(t.name)} about its open findings">✉</a>`:'';
+}
+function scoreCard(rows,P){
+  const CAP=12,shown=OVSCALL?rows:rows.slice(0,CAP),cell=(v,c='')=>`<td class="${v?c:'z'}">${v||'·'}</td>`;
+  const since=S.meta.firstSeenFrom,young=since&&since>addDays(S.meta.snapshotDate,-OLD_DAYS);
+  return `<section class="ov-card ov-wide"><h2>Team scorecard<small>open findings by owner${P?` · new and resolved: ${esc(P.D.from)} → ${esc(P.D.to)}`:''}</small></h2>
+    ${young?`<p class="note" style="margin:0 0 8px">Finding ages are tracked from ${esc(since)}, so "30+ days" fills in from ${esc(addDays(since,OLD_DAYS))}.</p>`:''}
+    <div class="score-wrap"><table class="ovt score"><thead><tr><th>Team</th><th>High</th><th>Med</th><th>Low</th><th class="g">${OLD_DAYS}+ days</th><th>Oldest</th>${P?'<th class="g">New</th><th>Resolved</th>':''}<th class="g">Accepted</th></tr></thead>
+    <tbody>${shown.map(r=>`<tr><td>${r.t?`<a href="#teams/${encodeURIComponent(r.t)}">${esc(tmName(r.t))}</a>${scoreMail(r.t)}`:'No team'}</td>${cell(r.high,'h')}${cell(r.medium,'m')}${cell(r.low)}
+      <td class="g ${r.old?'o':'z'}">${r.old||'·'}</td><td class="${r.oldest?'':'z'}" ${r.oldestFloor?'title="open at least this long: it was already open when tracking started"':''}>${r.oldest?r.oldest+'d'+(r.oldestFloor?'+':''):'·'}</td>${P?`<td class="g ${r.nNew?'':'z'}">${r.nNew||'·'}</td><td class="${r.nRes?'':'z'}" style="${r.nRes?'color:var(--add)':''}">${r.nRes||'·'}</td>`:''}${`<td class="g ${r.acc?'':'z'}">${r.acc||'·'}</td>`}</tr>`).join('')
+      ||'<tr><td colspan="9" class="empty">No findings match.</td></tr>'}</tbody></table></div>
+    ${rows.length>CAP?`<button type="button" class="lnk-btn" id="ov-scall">${OVSCALL?'Show top '+CAP:`Show all ${rows.length} teams`}</button>`:''}</section>`;
+}
+function addDays(d,n){const t=new Date(d+'T00:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)}
+function comingUp(acc){
+  const lim=addDays(S.meta.snapshotDate,30);
+  const ending=acc.filter(f=>f.accepted.until&&f.accepted.until<=lim).sort((a,b)=>a.accepted.until.localeCompare(b.accepted.until));
+  const lapsed=(S.findings||[]).filter(f=>f.acceptExpired&&fdMatch(f));
+  return {ending,lapsed,html:`<section class="ov-card"><h2>Coming up<small>next 30 days</small></h2>
+    ${ending.length?ending.map(f=>`<div class="tm-row" style="display:block"><a href="${esc(f.link||'#overview')}" style="color:var(--ink)">${esc(f.title)}</a><div class="acc">Acceptance ends <b>${esc(f.accepted.until)}</b> · ${esc(f.accepted.owner)}. Then it counts as open again.</div></div>`).join('')
+      :'<p class="empty" style="margin:0">No accepted finding expires in the next 30 days.</p>'}
+    ${lapsed.length?`<p class="note" style="margin-top:8px"><b class="lapsed">${lapsed.length} acceptance${lapsed.length===1?' has':'s have'} lapsed</b> and count as open: renew them in findings.ignore or fix them.</p>`:''}</section>`};
+}
+function ovMarkdown(o){
+  const {all,n,per,P,rows,up}=o,url=location.href.split('#')[0];
+  const L=[`# GCP estate summary: ${S.meta.snapshotDate}`,'',`Scope: ${ENV==='all'?'all environments':ENV==='prod'?'prod only':'non-prod only'}${Q?`, matching "${Q}"`:''}. Source: [Field Guide](${url}#overview).`,''];
+  const old=all.filter(f=>f.ageDays>=OLD_DAYS).length;
+  L.push(`- **Open findings:** ${all.length} (${n('high')} high, ${n('medium')} medium, ${n('low')} low); ${all.filter(f=>f.env==='prod').length} in prod; ${old} open ${OLD_DAYS}+ days.`);
+  if(P){const net=P.nNew-P.nRes;L.push(`- **${per.id==='last'?'Last run':per.label} (${P.D.from} → ${P.D.to}):** ${P.nNew} new, ${P.nRes} resolved (net ${net>0?'+':''}${net}); ${P.inv} inventory changes.${P.D.findingStats?.medianDaysToResolve!=null&&ENV==='all'&&!Q?` Median time to resolve: ${P.D.findingStats.medianDaysToResolve} day${P.D.findingStats.medianDaysToResolve===1?'':'s'}.`:''}`);
+    if(P.post.length)L.push(`- **Prod posture:** ${P.post.map(m=>`${m.label} ${m.from==null?'':m.from+'% → '}${m.to}%`).join('; ')}.`)}
+  if(S.meta.firstSeenFrom)L.push('',`Finding ages are tracked from ${S.meta.firstSeenFrom}; "+" means open at least that long.`);
+  L.push('','## By team','',`| Team | High | Med | Low | ${OLD_DAYS}+ days | Oldest |${P?' New | Resolved |':''} Accepted | Contact |`,`|---|---:|---:|---:|---:|---:|${P?'---:|---:|':''}---:|---|`);
+  rows.slice(0,15).forEach(r=>L.push(`| ${r.t?tmName(r.t):'No team'} | ${r.high} | ${r.medium} | ${r.low} | ${r.old} | ${r.oldest!=null?r.oldest+'d'+(r.oldestFloor?'+':''):'–'} |${P?` ${r.nNew} | ${r.nRes} |`:''} ${r.acc} | ${tmMailTo(tmContact(r.t)).join(', ')||'–'} |`));
+  if(rows.length>15)L.push('',`…and ${rows.length-15} more teams.`);
+  const hi=all.filter(f=>f.sev==='high').sort((a,b)=>(b.ageDays||0)-(a.ageDays||0)).slice(0,5);
+  if(hi.length)L.push('','## Oldest high-severity findings','',...hi.map(f=>`- ${f.title} (${f.team?tmName(f.team):'no team'}${f.ageDays!=null?`, ${ageTxt(f)}`:''})`));
+  if(up.ending.length)L.push('','## Acceptances ending in the next 30 days','',...up.ending.map(f=>`- ${f.title}: ${f.accepted.owner}, until ${f.accepted.until}`));
+  if(up.lapsed.length)L.push('',`${up.lapsed.length} acceptance(s) have lapsed and count as open again.`);
+  return L.join('\n');
+}
+function renderOverview(){
+  const el=document.getElementById('v-overview');
+  if(!S.findings){el.innerHTML='<p class="empty">This snapshot has no findings. Re-run the pipeline.</p>';return}
+  tmIndex();
+  const all=fdShown(),n=k=>all.filter(f=>f.sev===k).length;
+  if(OVRULE&&!all.some(f=>f.rule===OVRULE))OVRULE='';
+  const F=all.filter(f=>(OVSEV==='all'||f.sev===OVSEV)&&(!OVRULE||f.rule===OVRULE));
+  const dch=(DIFF?.changes||[]),newF=dch.filter(c=>c.category==='finding'&&c.change==='added'),fixed=dch.filter(c=>c.category==='finding'&&c.change==='removed');
+  const other=dch.filter(c=>c.category!=='finding');
+  // tiles: values follow the filters; deltas and sparklines come from the org-wide trend, so only when unfiltered
+  const D=(TREND?.days||[]).filter(d=>d.date<=S.meta.snapshotDate),prev=D.length>1?D.at(-2):null,unf=ENV==='all'&&!Q;
+  const tot=d=>d.open.high+d.open.medium+d.open.low,last=D.slice(-30);
+  const T=(v,f,goodDown)=>unf&&prev?{delta:v-f(prev),since:prev.date,goodDown,spark:last.map(f)}:{spark:unf?last.map(f):[]};
+  const wl=NSROWS.filter(r=>envOk(r.env)).reduce((a,r)=>a+r.d+r.s,0);
+  const tiles=[
+    tile('Open findings',fmt(all.length),T(all.length,tot,true)),
+    tile('High severity',fmt(n('high')),{...T(n('high'),d=>d.open.high,true),note:n('high')?'':'Nothing critical open'}),
+    tile('In production',fmt(all.filter(f=>f.env==='prod').length),T(all.filter(f=>f.env==='prod').length,d=>d.openProd,true)),
+    tile(DIFF?.from?`Since ${DIFF.from}`:'Since last run',DIFF?.from?`${newF.length}<small>new</small> ${fixed.length}<small>resolved</small>`:'—',{note:DIFF?.from?`${other.length} inventory change${other.length===1?'':'s'}`:'First snapshot: no comparison yet'}),
+    tile(`Open ${OLD_DAYS}+ days`,fmt(all.filter(f=>f.ageDays>=OLD_DAYS).length),(()=>{const DO=D.filter(d=>d.openOld!=null),pv=DO.length>1?DO.at(-2):null,v=all.filter(f=>f.ageDays>=OLD_DAYS).length;
+      const o=unf&&pv?{delta:v-pv.openOld,since:pv.date,goodDown:true,spark:DO.slice(-30).map(d=>d.openOld)}:{spark:unf?DO.slice(-30).map(d=>d.openOld):[]};
+      if(S.meta.firstSeenFrom&&S.meta.firstSeenFrom>addDays(S.meta.snapshotDate,-OLD_DAYS))o.note=`Ages tracked from ${esc(S.meta.firstSeenFrom)}`;return o})()),
+    tile('GKE app workloads',fmt(wl),T(wl,d=>d.counts.workloads,null)),
+  ].join('');
+  // findings list: groups start collapsed; open when searching, filtered to one rule, or opened by hand
+  const byRule={};F.forEach(f=>(byRule[f.rule]=byRule[f.rule]||[]).push(f));
+  const worst=fs=>SEVS.find(k=>fs.some(f=>f.sev===k));
+  const rules=Object.entries(byRule).sort((a,b)=>SEVS.indexOf(worst(a[1]))-SEVS.indexOf(worst(b[1]))||b[1].length-a[1].length);
+  const open=r=>Q||OVRULE||OVOPEN.has(r);
+  const list=rules.map(([r,fs])=>{const w=worst(fs);return `<details class="rule" data-r="${esc(r)}"${open(r)?' open':''}><summary><span class="sev ${w}">${w}</span>${esc(RULES[r]||r)}<span class="mix" aria-hidden="true">${SEVS.filter(k=>fs.some(f=>f.sev===k)).map(k=>`<i style="background:${SEVC[k]}" title="${fs.filter(f=>f.sev===k).length} ${k}"></i>`).join('')}</span><span class="ct">${fs.length}</span></summary>${fs.map(fdRow).join('')}</details>`}).join('')
+    ||'<p class="empty">No findings match.</p>';
+  const trows=teamRows(all),acc=fdAccepted(),unused=S.meta.findingsUnusedAccepts||[];
+  if(DIDX===null){DIDX=false;getJSON('data/diffs/index.json').then(j=>{DIDX=j}).catch(()=>{DIDX={}}).finally(()=>{if(current()==='overview')renderOverview()})}
+  const ps=ovPeriods(),per=ps.find(p=>p.id===OVPER)||ps[0]||null,P=periodData(ovPeriodDiff(per));
+  const srows=scoreRows(all,acc,P),up=comingUp(acc);
+  el.dataset.md=ovMarkdown({all,n,per,P,rows:srows,up});
+  const g=new Date(S.meta.generatedAt),ageH=(Date.now()-g.getTime())/36e5,warn=S.meta.warnings||[];
+  const health=ageH>36?`<span style="color:var(--del)">stale (${Math.round(ageH)}h old)</span>`:warn.length?`<span style="color:var(--chg)">partial (${warn.length} lookups failed)</span>`:'complete';
+  const scope=ENV==='all'?'all environments':ENV==='prod'?'prod only':'non-prod only';
+  el.innerHTML=`<p class="note ov-intro">Health of the GCP estate from the ${esc(S.meta.snapshotDate)} snapshot: open findings, who owns them, and how prod measures up. Search and the environment switch apply to everything below (now: ${scope}${Q?`, matching “${esc(Q)}”`:''}).</p>
+    <div class="ov-actions"><button type="button" id="ov-copy">Copy summary (Markdown)</button><button type="button" id="ov-print">Print</button></div>
+    <div class="kpis">${tiles}</div>
+    ${periodCard(per,P,unf)}
+    <div class="charts">
+      <section class="ov-card"><h2>Open findings over time<small>org-wide · all environments</small>${(TREND?.days||[]).length>1?`<button type="button" class="tbl-toggle" id="ov-ttbl" aria-pressed="${OVTTABLE}">${OVTTABLE?'Show chart':'Show table'}</button>`:''}</h2>
+        ${OVTTABLE?trendTable():`<div class="legend" aria-hidden="true">${SEVS.map(k=>`<span><i class="ln" style="background:${SEVC[k]}"></i>${k[0].toUpperCase()+k.slice(1)}</span>`).join('')}</div>${trendBox()}`}</section>
+      <section class="ov-card"><h2>Findings by team<small>${trows.length} team${trows.length===1?'':'s'}</small><button type="button" class="tbl-toggle" id="ov-tbl" aria-pressed="${OVTABLE}">${OVTABLE?'Show chart':'Show table'}</button></h2>
+        ${OVTABLE?teamTable(trows):sevLegend()+`<div role="list">${teamBars(trows)||'<p class="empty">No findings match.</p>'}</div>`}</section>
+      <section class="ov-card"><h2>Findings by type<small>click one to filter the list</small></h2>${ruleBars(all)}</section>
+      <section class="ov-card"><h2>Prod posture<small>share of prod resources that pass</small></h2>${meters()}</section>
+    </div>
+    ${scoreCard(srows,P)}
+    <div class="ov">
+      <section class="ov-card" id="ov-findings"><h2>Findings<small>${F.length} shown</small></h2>
+        <div class="fd-tools"><div class="seg" role="group" aria-label="Severity">${['all',...SEVS].map(k=>`<button type="button" data-sev="${k}" aria-pressed="${k===OVSEV}">${k==='all'?'All':k[0].toUpperCase()+k.slice(1)}</button>`).join('')}</div>
+          ${OVRULE?`<span class="chip">${esc(RULES[OVRULE]||OVRULE)}<button type="button" id="ov-rule-x" aria-label="Clear the type filter">×</button></span>`:''}
+          ${rules.length&&!Q&&!OVRULE?`<button type="button" class="lnk" id="ov-expand">${rules.every(([r])=>OVOPEN.has(r))?'Collapse all':'Expand all'}</button>`:''}</div>
+        ${list}</section>
+      <div class="ov-side">
+        ${up.html}
+        <section class="ov-card"><h2>Since ${esc(DIFF?.from||'last run')}</h2>
+          ${DIFF?.from?`<p style="margin:0 0 6px;font-size:13px">${newF.length} new finding${newF.length===1?'':'s'}, ${fixed.length} resolved; ${other.length} inventory change${other.length===1?'':'s'}. <a href="#changes" style="color:var(--accent)">See changes</a></p>
+            ${newF.slice(0,6).map(c=>`<div class="tm-row"><span class="what added" style="font:600 11px var(--f-body);color:var(--add);text-transform:uppercase">new</span><span>${esc(c.name)}</span></div>`).join('')}
+            ${fixed.slice(0,6).map(c=>`<div class="tm-row"><span style="font:600 11px var(--f-body);color:var(--add);text-transform:uppercase">resolved</span><span>${esc(c.name)}</span></div>`).join('')}`
+          :'<p class="empty">No previous snapshot to compare with yet.</p>'}</section>
+        <section class="ov-card"><h2>Accepted<small>${acc.length}</small></h2>
+          ${acc.length?acc.map(f=>`<div class="tm-row" style="display:block"><a href="${esc(f.link||'#overview')}" style="color:var(--ink)">${esc(f.title)}</a><div class="acc"><b>${esc(f.accepted.owner)}</b>${f.accepted.until?` · until ${esc(f.accepted.until)}`:''}: ${esc(f.accepted.reason)}</div></div>`).join('')
+            :'<p class="empty" style="margin:0">None. Use “Copy accept entry” on a finding and add it to <code>findings.ignore</code> in a reviewed change.</p>'}
+          ${unused.length?`<p class="note" style="margin-top:8px"><b>${unused.length} accepted id${unused.length>1?'s match':' matches'} nothing</b> (fixed, renamed or a typo); remove from findings.ignore: ${unused.map(x=>`<code>${esc(x)}</code>`).join(', ')}</p>`:''}</section>
+        <section class="ov-card"><h2>Data</h2><p style="margin:0;font-size:13px">Snapshot ${esc(S.meta.snapshotDate)} is ${health}. ${S.network?.firewallRead?'Firewall and cluster details were read, so internet-exposure findings are reliable.':'Firewall or cluster details were not read: internet-exposure findings may be missing.'} Function config details cover prod and shared projects only. The checks live in <code>src/footprint/findings.py</code>; which rules run, their severity and accepted findings are under <code>findings:</code> in <code>config/overrides.yaml</code>.</p></section>
+      </div></div>`;
+  el.querySelectorAll('[data-sev]').forEach(b=>b.addEventListener('click',()=>{OVSEV=b.dataset.sev;renderOverview()}));
+  el.querySelectorAll('[data-rule]').forEach(b=>b.addEventListener('click',()=>{OVRULE=OVRULE===b.dataset.rule?'':b.dataset.rule;hideTip();renderOverview();if(OVRULE)document.getElementById('ov-findings').scrollIntoView({block:'start',behavior:'smooth'})}));
+  el.querySelector('#ov-rule-x')?.addEventListener('click',()=>{OVRULE='';renderOverview()});
+  el.querySelector('#ov-tbl')?.addEventListener('click',()=>{OVTABLE=!OVTABLE;renderOverview()});
+  el.querySelector('#ov-ttbl')?.addEventListener('click',()=>{OVTTABLE=!OVTTABLE;renderOverview()});
+  el.querySelectorAll('[data-per]').forEach(b=>b.addEventListener('click',()=>{OVPER=b.dataset.per;renderOverview()}));
+  el.querySelector('#ov-scall')?.addEventListener('click',()=>{OVSCALL=!OVSCALL;renderOverview()});
+  el.querySelector('#ov-print')?.addEventListener('click',()=>window.print());
+  el.querySelector('#ov-copy')?.addEventListener('click',e=>{const b=e.target;navigator.clipboard?.writeText(el.dataset.md).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy summary (Markdown)',1500)},()=>{b.textContent='Copy failed: clipboard blocked'})});
+  el.querySelector('#ov-expand')?.addEventListener('click',()=>{const allOpen=rules.every(([r])=>OVOPEN.has(r));rules.forEach(([r])=>allOpen?OVOPEN.delete(r):OVOPEN.add(r));renderOverview()});
+  el.querySelectorAll('details.rule').forEach(d=>d.addEventListener('toggle',()=>{if(!Q&&!OVRULE){d.open?OVOPEN.add(d.dataset.r):OVOPEN.delete(d.dataset.r)}}));
+  bindAccept(el);
+  drawTrend();
+}
+/* one tooltip for every chart; text goes in via textContent (names come from GCP labels) */
+const TIP=document.createElement('div');TIP.id='tip';TIP.setAttribute('role','tooltip');document.body.appendChild(TIP);
+function showTip(text,x,y){
+  TIP.textContent='';text.split('\n').forEach((l,i)=>{const d=document.createElement('div');d.textContent=l;if(i===0)d.className='tv';TIP.appendChild(d)});
+  TIP.style.display='block';const r=TIP.getBoundingClientRect();let L=x+14,T=y+14;
+  if(L+r.width>innerWidth-8)L=x-r.width-14;if(T+r.height>innerHeight-8)T=y-r.height-14;
+  TIP.style.left=Math.max(4,L)+'px';TIP.style.top=Math.max(4,T)+'px';
+}
+function hideTip(){TIP.style.display='none'}
+document.addEventListener('pointermove',e=>{const t=e.target.closest?.('[data-tip]');if(t)showTip(t.dataset.tip,e.clientX,e.clientY);else if(!e.target.closest?.('#ov-trend'))hideTip()});
+document.addEventListener('focusin',e=>{const t=e.target.closest?.('[data-tip]');if(t){const r=t.getBoundingClientRect();showTip(t.dataset.tip,r.left,r.bottom)}else hideTip()});
+document.addEventListener('scroll',hideTip,{passive:true});
+let rsz;window.addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout(()=>{if(current()==='overview')drawTrend()},150)});
+
+/* ---------- teams ---------- */
+/* A team = the Google groups in namespace `owner` labels. Ownership (namespaces, projects, unowned apps) is decided
+   in footprint/model.py build_teams; this view only gathers what those namespaces and projects use. */
+let TM=null;
+function tmIndex(){
+  if(TM)return TM;
+  const byId={},nsTeam={};
+  (S.teams||[]).forEach(t=>{byId[t.id]=t;t.namespaces.forEach(k=>nsTeam[k]=t.id)});
+  TM={byId,nsTeam};return TM;
+}
+const tmName=id=>id&&id!=='null'?(tmIndex().byId[id]?.name||id):'Shared network & SaaS';
+// Contacts (overrides.yaml contacts:, copied from the Platform Services communication page; names stay on that page)
+const tmContact=id=>id?FGPanel.teamContact(S,id):null;
+const tmMailTo=c=>c?(c.emails.length?c.emails:c.groups):[];
+const mailLink=e=>`<a href="${esc(FGPanel.mailto([e]))}">${esc(e)}</a>`;
+const CONTACTS_ID='@contacts';
+const deptName=id=>(S.departments||[]).find(d=>d.id===id)?.name||id;
+const OWNERSHIP_ID='@ownership';
+let OWNSRC='all';   // Ownership view: filter rows by where the team came from
+const OWN_SRC={label:'owner label',['team-label']:'team label',config:'overrides.yaml',none:'no team'};
+const labelVal=g=>g.replace('@','_at_');   // label values can't hold "@": clusters spell groups x_at_example.com
+/* Every app namespace and where its team came from. Classification (team, source, suggested label) is done in
+   footprint/model.py and footprint/ownership.py (snapshot ownershipFixes); this view only filters and counts. */
+function renderOwnership(){
+  const F=S.ownershipFixes||{noOwnerLabel:[],person:[],mixedGroups:[],noTeam:[],noDepartment:[]};
+  const order=Object.fromEntries((S.departments||[]).map((d,i)=>[d.id,i]));
+  const rows=[];S.clusters.forEach(c=>Object.entries(c.namespaces).forEach(([n,v])=>{if(v.system||!envOk(v.env))return;
+    const t=v.team?tmIndex().byId[v.team]:null,src=v.team?(v.teamFrom||'label'):'none';
+    if(!hit(n,c.name,c.project,v.team||'',t?.name||'',v.ownerGroup||'',t?.department?deptName(t.department):''))return;
+    rows.push({c,n,v,t,src})}));
+  rows.sort((a,b)=>(order[a.t?.department]??99)-(order[b.t?.department]??99)||(a.t?.name||'~').localeCompare(b.t?.name||'~')||(isProd(b.v.env)-isProd(a.v.env))||a.c.name.localeCompare(b.c.name)||a.n.localeCompare(b.n));
+  const cnt=k=>rows.filter(r=>r.src===k).length,shown=OWNSRC==='all'?rows:rows.filter(r=>r.src===OWNSRC);
+  const seg=`<div class="seg own-seg" role="group" aria-label="Where the team came from">${['all','label','team-label','config','none'].map(k=>`<button type="button" data-src="${k}" aria-pressed="${OWNSRC===k}">${k==='all'?'All':OWN_SRC[k]} <small>${k==='all'?rows.length:cnt(k)}</small></button>`).join('')}</div>`;
+  const nsOk=(ns,cls)=>hit(ns,...cls);
+  const fixRows=F.noOwnerLabel.filter(x=>nsOk(x.ns,[...x.clusters,x.team,tmName(x.team)]));
+  const copyBtn=v=>`<button type="button" class="own-copy" data-copy="${esc(v)}" title="Copy the label">Copy</button>`;
+  const fixes=`${fixRows.length?`<table class="ovt own-t"><thead><tr><th>Team</th><th>Namespace</th><th>Clusters</th><th>Team from</th><th>Add label</th></tr></thead><tbody>${fixRows.map(x=>`<tr><td><a href="#teams/${encodeURIComponent(x.team)}">${esc(tmName(x.team))}</a></td><td><code>${esc(x.ns)}</code></td><td class="own-cl">${x.clusters.map(esc).join(', ')}</td><td style="white-space:nowrap">${esc(OWN_SRC[x.src])}</td><td class="lbl">${x.suggest?`<code>owner=${esc(labelVal(x.suggest))}</code>${copyBtn('owner='+labelVal(x.suggest))}`:'<span class="z">no group known</span>'}</td></tr>`).join('')}</tbody></table>`:'<p class="empty">None match.</p>'}
+    ${F.person.length?`<h4>Owner label names a person</h4>${F.person.map(x=>`<div class="tm-row"><span class="fgp-click" data-ref="${esc(`ns:${x.project}/${x.cluster}/${x.ns}`)}"><code>${esc(x.ns)}</code> on ${esc(x.cluster)}</span><span class="rg">${x.team?esc(tmName(x.team)):'no team'}${x.suggest?` · use <code>owner=${esc(labelVal(x.suggest))}</code>`:''}</span></div>`).join('')}`:''}
+    ${F.mixedGroups.length?`<h4>Same team, differently spelled admin groups</h4>${F.mixedGroups.map(x=>`<div class="tm-row"><a href="#teams/${encodeURIComponent(x.team)}">${esc(tmName(x.team))}</a><span class="rg">${x.groups.map(g=>`<code>${esc(g)}</code>`).join(' vs ')}: probably one real group</span></div>`).join('')}`:''}
+    ${F.noTeam.length?`<h4>No team at all</h4>${F.noTeam.map(x=>`<div class="tm-row"><span class="fgp-click" data-ref="${esc(`ns:${x.project}/${x.cluster}/${x.ns}`)}"><code>${esc(x.ns)}</code> on ${esc(x.cluster)}</span></div>`).join('')}`:''}
+    ${F.noDepartment.length?`<h4>Teams with no department</h4><p class="note">${F.noDepartment.map(t=>esc(tmName(t))).join(', ')}: not on the contacts page.</p>`:''}`;
+  const nFix=F.noOwnerLabel.length+F.person.length+F.mixedGroups.length+F.noTeam.length+F.noDepartment.length;
+  const table=`<table class="ovt own-t"><thead><tr><th>Department</th><th>Team</th><th>Namespace</th><th>Cluster</th><th>Env</th><th>Owner label</th><th>Team from</th></tr></thead><tbody>${shown.map(r=>`<tr><td>${r.t?.department?esc(deptName(r.t.department)):'<span class="z">–</span>'}</td><td>${r.t?`<a href="#teams/${encodeURIComponent(r.t.id)}">${esc(r.t.name)}</a>`:'<span class="z">none</span>'}</td><td><span class="fgp-click" data-ref="${esc(`ns:${r.c.project}/${r.c.name}/${r.n}`)}"><code>${esc(r.n)}</code></span></td><td class="own-cl">${esc(r.c.name)}</td><td>${envTag(r.v.env)}</td><td>${r.v.ownerGroup?esc(r.v.ownerGroup):r.v.ownerLabel?'<span class="warn">a person</span>':'<span class="z">–</span>'}</td><td class="src-${esc(r.src)}">${esc(OWN_SRC[r.src])}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">No namespace matches.</td></tr>'}</tbody></table>`;
+  return `<div class="br-main"><div class="br-head"><h2>Namespace ownership</h2>
+    <p class="note" style="margin-top:4px">Where each app namespace's team comes from, first match wins: its <code>owner</code> label naming a team Google group, else its <code>team</code> label, else <code>teams.namespaces</code> / <code>teams.sandbox</code> in <code>config/overrides.yaml</code>. Only an owner group gives someone to contact, so the fixes below move namespaces to owner labels.</p>
+    <div class="stats">${[['label','from owner label'],['team-label','from team label'],['config','from overrides.yaml'],['none','no team']].map(([k,l])=>`<div class="stat"><b>${cnt(k)}</b><span>${l}</span></div>`).join('')}</div>
+    <div class="tm-head-actions"><a class="btn" href="data/ownership.md" download="field-guide-ownership-${esc(S.meta.snapshotDate)}.md">Download Markdown</a></div></div>
+    <div class="tm-grid">
+      <section class="tm-sec wide"><h3><b>Label fixes</b> · ${nFix}</h3>${fixes}</section>
+      <section class="tm-sec wide"><h3><b>Every app namespace</b> · ${shown.length}</h3>${seg}<div class="score-wrap">${table}</div></section>
+    </div></div>`;
+}   // Teams tab pseudo-entry: no team id contains "@" (owner_pattern strips the domain)
+function teamFindingsMail(t,fs){ // draft listing a team's open findings, worst first (mailto: bodies stay short)
+  const to=tmMailTo(tmContact(t.id));if(!to.length||!fs.length)return '';
+  const rk={high:0,medium:1,low:2},xs=fs.slice().sort((a,b)=>rk[a.sev]-rk[b.sev]||(b.ageDays||0)-(a.ageDays||0));
+  const url=location.href.split('#')[0]+'#teams/'+encodeURIComponent(t.id);
+  const lines=xs.slice(0,15).map(f=>`- [${f.sev}] ${f.title}${f.project?` (${f.project})`:''}${f.ageDays!=null?`, ${ageTxt(f)}`:''}`);
+  const body=`Field Guide shows ${fs.length} open finding${fs.length===1?'':'s'} for ${t.name} (snapshot ${S.meta.snapshotDate}):\n\n${lines.join('\n')}${xs.length>15?`\n…and ${xs.length-15} more`:''}\n\nDetails: ${url}\n`;
+  return FGPanel.mailto(to,`[Field Guide] ${t.name}: ${fs.length} open finding${fs.length===1?'':'s'}`,body);
+}
+function contactLine(t){
+  const c=tmContact(t.id),src=S.contacts?.source;if(!c)return '';
+  const page=src?.url?` · names on the <a href="${esc(src.url)}" target="_blank" rel="noopener">contacts page</a>`:'';
+  const dl=c.dept?.lists.length?`<span class="sub">${esc(c.dept.name)} department lists: ${c.dept.lists.map(l=>`${mailLink(l.email)} <span title="${esc(l.area)}">(${esc(l.area.replace(/^Ecommerce: /,''))})</span>`).join(', ')}</span>`:'';
+  if(c.emails.length)return `<p class="tm-contact"><b>Contact</b> ${c.emails.map(mailLink).join(', ')}<span class="sub">${esc(c.areas.join(' · '))}${page}</span>${dl}</p>`;
+  if(c.groups.length)return `<p class="tm-contact"><b>Contact</b> ${c.groups.map(mailLink).join(', ')}<span class="sub">owner group: ${c.listed?'the contacts page lists this team without a team address':'this team is not on the contacts page'}${page}</span>${dl}</p>`;
+  return `<p class="tm-contact"><b>Contact</b> <span class="warn">no team address known</span><span class="sub">${c.listed?'on the contacts page without an address':'not on the contacts page'}, and no owner group${page}</span>${dl}</p>`;
+}
+function renderContacts(teams){
+  const src=S.contacts?.source,entries=S.contacts?.entries||[];
+  const open=id=>(S.findings||[]).filter(f=>f.team===id&&!f.accepted&&envOk(f.env||'shared')).length;
+  const order=Object.fromEntries((S.departments||[]).map((d,i)=>[d.id,i]));
+  teams=teams.slice().sort((a,b)=>(order[a.department]??99)-(order[b.department]??99)||a.name.localeCompare(b.name));
+  const rows=teams.map(t=>{const c=tmContact(t.id),d=teamData(t);
+    return `<tr><td>${t.department?esc(deptName(t.department)):'<span class="z">none</span>'}</td><td><a href="#teams/${encodeURIComponent(t.id)}">${esc(t.name)}</a></td>
+      <td>${c.emails.length?c.emails.map(mailLink).join('<br>'):'<span class="z">none listed</span>'}</td>
+      <td>${c.groups.length?c.groups.map(mailLink).join('<br>'):'<span class="z">none</span>'}</td>
+      <td>${esc(t.domains.map(x=>DOM[x]?.name||x).join(', '))}</td><td class="n">${d.ns.length}</td><td class="n">${d.projs.length}</td><td class="n">${open(t.id)||'<span class="z">·</span>'}</td></tr>`}).join('');
+  const un=entries.filter(e=>!e.teams.length&&!e.edge.length&&!e.department||e.unmatched);
+  const dls=(S.departments||[]).filter(d=>(d.contacts||[]).some(c=>c.email&&!(c.teams||[]).length));
+  const edge=(S.network?.edge||[]).filter(e=>(e.contacts||[]).some(c=>c.email));
+  const noAddr=teams.filter(t=>!tmContact(t.id).emails.length);
+  return `<div class="br-main"><div class="br-head"><h2>All contacts</h2>
+    <p class="note" style="margin-top:4px">Team addresses come from ${src?.url?`<a href="${esc(src.url)}" target="_blank" rel="noopener">${esc(src.title||'the contacts page')}</a>`:'the contacts page'}${src?.checked?` (copied ${esc(src.checked)})`:''}, kept in <code>contacts:</code> in <code>config/overrides.yaml</code>. That page names the tech leads, architects and PMs; this site doesn't name people. Owner groups come from namespace <code>owner</code> labels.</p>
+    <div class="tm-head-actions"><button type="button" id="ct-copy">Copy as Markdown</button></div></div>
+    <div class="tm-grid">
+      <section class="tm-sec wide"><h3><b>Teams</b> · ${teams.length}</h3><div class="score-wrap"><table class="ovt ct-table"><thead><tr><th>Department</th><th>Team</th><th>Team address</th><th>Owner group</th><th>Apps</th><th class="n">ns</th><th class="n">proj</th><th class="n">open findings</th></tr></thead><tbody>${rows||'<tr><td colspan="8" class="empty">No team matches that filter.</td></tr>'}</tbody></table></div></section>
+      ${dls.length?`<section class="tm-sec"><h3><b>Department lists</b> · not tied to one team</h3>${dls.map(d=>`<div class="tm-row"><b>${esc(d.name)}</b><div class="rg" style="flex-basis:100%">${d.contacts.filter(c=>c.email).map(c=>`${mailLink(c.email)} <span class="z">${esc(c.area)}</span>`).join('<br>')}</div></div>`).join('')}</section>`:''}
+      ${edge.length?`<section class="tm-sec"><h3><b>Edge providers</b></h3>${edge.map(e=>`<div class="tm-row"><b class="fgp-click" data-ref="edgep:${esc(e.id)}">${esc(e.name)}</b><span class="rg">${e.contacts.filter(c=>c.email).map(c=>mailLink(c.email)).join(', ')}</span></div>`).join('')}</section>`:''}
+      <section class="tm-sec"><h3><b>No team address</b> · ${noAddr.length}</h3>${noAddr.length?`<p class="note" style="margin:0 0 6px">Add one to the contacts page, then to <code>contacts:</code>. Until then the site falls back to the owner group.</p>${noAddr.map(t=>`<div class="tm-row"><a href="#teams/${encodeURIComponent(t.id)}">${esc(t.name)}</a><span class="rg">${tmContact(t.id).listed?'on the page, no address':'not on the page'}</span></div>`).join('')}`:'<p class="empty">Every team has one.</p>'}</section>
+      ${un.length?`<section class="tm-sec"><h3><b>On the page, not matched to a team</b> · ${un.length}</h3>${un.map(e=>`<div class="tm-row"><b>${esc(e.area)}</b><span class="rg">${e.email?mailLink(e.email):'no address'}${e.unmatched?` · unknown id ${e.unmatched.map(esc).join(', ')}`:''}</span></div>`).join('')}</section>`:''}
+    </div></div>`;
+}
+function contactsMarkdown(teams){
+  const src=S.contacts?.source;
+  const L=['# GCP team contacts','',`Snapshot ${S.meta.snapshotDate}. Team addresses from ${src?.url?`[${src.title||'the contacts page'}](${src.url})`:'the contacts page'}; owner groups from namespace labels.`,'',
+    '| Department | Team | Team address | Owner group | Apps |','|---|---|---|---|---|'];
+  teams.forEach(t=>{const c=tmContact(t.id);L.push(`| ${t.department?deptName(t.department):'–'} | ${t.name} | ${c.emails.join(', ')||'–'} | ${c.groups.join(', ')||'–'} | ${t.domains.map(x=>DOM[x]?.name||x).join(', ')||'–'} |`)});
+  return L.join('\n');
+}
+function nodeTeam(id,n){ // team that owns a graph node, or null for shared network (connectors, PSC/SaaS)
+  if(n.k==='ns')return tmIndex().nsTeam[id.slice(3)]||null;
+  if(n.k==='connector'||n.k==='psc')return null;
+  if(n.k==='lb'){ // a Kubernetes LB belongs to whoever owns the namespace it fronts, not the cluster's host project
+    const ns=n.n.split('/')[0];const c=S.clusters.find(c=>c.project===n.p&&c.namespaces[ns]?.team);
+    return c?c.namespaces[ns].team:(S.projects[n.p]?.team||null);
+  }
+  if(n.k==='project')return S.projects[n.n]?.team||null;
+  return n.p?(S.projects[n.p]?.team||null):null;
+}
+function teamData(t){
+  const nsKeys=new Set(t.namespaces);
+  const ns=[];S.clusters.forEach(c=>Object.entries(c.namespaces).forEach(([n,v])=>{if(nsKeys.has(`${c.project}/${c.name}/${n}`)&&envOk(v.env))ns.push({c,n,v})}));
+  const projs=t.projects.filter(p=>S.projects[p]&&envOk(S.projects[p].env));
+  const clusters=[...new Set(ns.map(x=>x.c))];
+  return {ns,projs,clusters};
+}
+function teamTools(c){ // [tool, version, drift]
+  const T=S.sharedTools||[];
+  return T.filter(t=>c.tools?.[t.id]).map(t=>{const v=c.tools[t.id].versions?.join(', ');const m=shModal(t.id);return [t,v,v&&m&&v!==m]});
+}
+function teamDeps(t){
+  if(!S.graph)return {out:{},inn:{}};
+  brGraph();
+  const mine=id=>nodeTeam(id,G.N[id])===t.id;
+  const out={},inn={};
+  (S.graph.edges||[]).forEach(([a,b,k,w])=>{
+    if(!G.N[a]||!G.N[b])return;
+    const ma=mine(a),mb=mine(b);
+    if(ma&&!mb){const o=nodeTeam(b,G.N[b]);if(G.N[b].k==='project')return;(out[o]=out[o]||new Map());const prev=out[o].get(b);out[o].set(b,{inf:(prev?prev.inf:true)&&k==='inf'})}
+    if(mb&&!ma){const o=nodeTeam(a,G.N[a]);if(o===null&&G.N[a].k!=='ns')return;(inn[o]=inn[o]||new Map());const prev=inn[o].get(a);inn[o].set(a,{inf:(prev?prev.inf:true)&&k==='inf'})}
+  });
+  return {out,inn};
+}
+function teamGaps(t,d){
+  const g=[];
+  const fnOpen=[],stage=[];
+  d.projs.forEach(p=>{const P=S.projects[p];
+    (P.services.fn||[]).forEach(f=>{if(f.ingress==='all')fnOpen.push(f.name)});
+    if(P.env==='prod')['sql','redis'].forEach(k=>(P.services[k]||[]).forEach(i=>{if(/stage/.test(i.name))stage.push(i.name)}))});
+  if(fnOpen.length)g.push(`${fnOpen.length} Cloud Function${fnOpen.length>1?'s':''} accept traffic from anywhere (ingress: all): ${fnOpen.slice(0,5).map(x=>`<code>${esc(x)}</code>`).join(', ')}${fnOpen.length>5?' …':''}`);
+  if(stage.length)g.push(`Stage resources in prod projects: ${stage.map(x=>`<code>${esc(x)}</code>`).join(', ')}`);
+  const unmeshed=d.ns.filter(x=>!x.v.mesh&&x.c.tools?.istio);
+  if(unmeshed.length)g.push(`${unmeshed.length} namespace${unmeshed.length>1?'s are':' is'} not in the mesh on a cluster that runs Istio: ${unmeshed.map(x=>`<code>${esc(x.n)}</code> (${esc(x.c.name)})`).join(', ')}`);
+  if(t.unowned){
+    const people=[];S.clusters.forEach(c=>t.namespaces.forEach(k=>{const [p,cl,n]=k.split('/');if(c.project===p&&c.name===cl&&c.namespaces[n]?.ownerLabel)people.push([n,c.namespaces[n].ownerLabel])}));
+    g.push(`No owner group: none of this app's namespaces carry an <code>owner</code> label naming a team group${people.length?`. ${people.map(([n,o])=>`<code>${esc(n)}</code> is labelled <code>${esc(o)}</code>, a person`).join('; ')}`:''}. Projects are assigned by name in <code>config/overrides.yaml</code>.`);
+  }
+  const items=d.projs.flatMap(p=>['fn','run','sql','redis','spanner'].flatMap(k=>S.projects[p].services[k]||[]));
+  const lab=items.filter(i=>i.appTeam).length;
+  if(items.length&&lab<items.length)g.push(`${items.length-lab} of ${items.length} managed resources have no <code>app_team</code> label${lab?` (labelled: ${[...new Set(items.filter(i=>i.appTeam).map(i=>i.appTeam))].map(x=>`<code>${esc(x)}</code>`).join(', ')})`:''}.`);
+  return g;
+}
+function teamMarkdown(t,d,deps){
+  const L=[`# ${t.name} in GCP`,'',`Snapshot ${S.meta.snapshotDate}${ENV!=='all'?` (${ENV} only)`:''}. Source: Field Guide.`,''];
+  if(t.groups.length)L.push(`**Owner groups:** ${t.groups.join(', ')}`,'');
+  const tc=tmContact(t.id);if(tc?.emails.length)L.push(`**Contact:** ${tc.emails.join(', ')}${S.contacts?.source?.url?` (names: ${S.contacts.source.url})`:''}`,'');
+  if(t.unowned)L.push('**No owner group** on any namespace; projects grouped by name.','');
+  L.push('## Namespaces','');
+  if(!d.ns.length)L.push('None.');
+  d.clusters.forEach(c=>L.push(`- **${c.name}** (${c.env}): ${d.ns.filter(x=>x.c===c).map(x=>`${x.n} (${x.v.deploy+x.v.sts}${x.v.mesh?', mesh':''})`).join(', ')}`));
+  L.push('','## Projects and services','');
+  if(!d.projs.length)L.push('None.');
+  d.projs.forEach(p=>{const P=S.projects[p];L.push(`- **${p}** (${P.env}): ${SVC_ORDER.filter(k=>(P.services[k]||[]).length).map(k=>`${P.services[k].length} ${SVC[k][0]}`).join(', ')||'no managed services'}`)});
+  L.push('','## Shared tools it runs on','');
+  d.clusters.forEach(c=>L.push(`- **${c.name}**: ${teamTools(c).map(([tl,v])=>tl.name.replace(/\s*\(.*\)$/,'')+(v?' '+v:'')).join(', ')}`));
+  const fmt=m=>Object.entries(m).map(([o,ns])=>`- ${tmName(o)}: ${[...ns.keys()].map(id=>G.N[id].n+(ns.get(id).inf?' (inferred)':'')).join(', ')}`);
+  const tf=(S.findings||[]).filter(f=>f.team===t.id&&!f.accepted);
+  if(tf.length)L.push('','## Findings','',...tf.map(f=>`- **${f.sev}** ${f.title}: ${f.detail}`));
+  L.push('','## Depends on (other owners)','',...(Object.keys(deps.out).length?fmt(deps.out):['None found.']));
+  L.push('','## Depended on by','',...(Object.keys(deps.inn).length?fmt(deps.inn):['None found.']));
+  return L.join('\n');
+}
+function renderTeams(){
+  const el=document.getElementById('v-teams');
+  if(!S.teams?.length){el.innerHTML='<p class="empty">This snapshot has no team data. Re-run the pipeline.</p>';return}
+  tmIndex();
+  const list=S.teams.map(t=>{const d=teamData(t);return {t,d,txt:[t.name,t.id,...t.groups,...t.namespaces,...t.projects,...d.ns.flatMap(x=>wlNames(x.v)),...d.projs.flatMap(p=>SVC_ORDER.flatMap(k=>svcs(p,k).map(i=>i.name)))]}})
+    .filter(x=>hit(...x.txt));
+  let sel=hashArg();
+  if(sel!==CONTACTS_ID&&sel!==OWNERSHIP_ID&&!own(TM.byId,sel))sel=list[0]?.t.id||'';
+  const side=`<aside class="br-side"><div class="br-list tm-list" role="list"><button type="button" class="br-item tm-all" data-id="${CONTACTS_ID}" aria-current="${sel===CONTACTS_ID}"><span class="nm">All contacts</span><span class="pj">who to email, per team</span></button><button type="button" class="br-item tm-all" data-id="${OWNERSHIP_ID}" aria-current="${sel===OWNERSHIP_ID}"><span class="nm">Ownership</span><span class="pj">every namespace, label fixes</span></button>${list.map(({t,d})=>`<button type="button" class="br-item" data-id="${esc(t.id)}" aria-current="${t.id===sel}"><span class="nm">${esc(t.name)}${t.unowned?'<span class="uo">no owner</span>':''}</span><span class="pj">${t.groups.length?esc(t.groups[0].replace(/@.*/,'').replace(/-(admins?|developers?|admin-(prod|dev|preprod))$/,'')):t.unowned?'app with no owner group':'no group: set in overrides.yaml'}</span><span class="ct">${d.ns.length}<small>ns · ${d.projs.length} proj</small></span></button>`).join('')||'<p class="empty" style="padding:12px">No team matches that filter.</p>'}</div></aside>`;
+  let main='<div class="br-main"><p class="empty" style="padding:16px">Pick a team.</p></div>';
+  const t=sel===CONTACTS_ID||sel===OWNERSHIP_ID?null:TM.byId[sel];
+  if(sel===OWNERSHIP_ID){main=renderOwnership();delete el.dataset.md}
+  if(sel===CONTACTS_ID){const ts=list.map(x=>x.t).filter(t=>!t.unowned);main=renderContacts(ts);el.dataset.md=contactsMarkdown(ts)}
+  if(t){
+    const d=teamData(t),deps=teamDeps(t);
+    const wl=d.ns.reduce((a,x)=>a+x.v.deploy+x.v.sts,0);
+    const prodSvc=d.projs.filter(p=>S.projects[p].env==='prod').reduce((a,p)=>a+SVC_ORDER.reduce((b,k)=>b+(S.projects[p].services[k]||[]).length,0),0);
+    const stat=(v,l)=>`<div class="stat"><b>${v}</b><span>${esc(l)}</span></div>`;
+    // GKE
+    const gke=d.clusters.map(c=>`<div class="tm-row"><b>${esc(c.name)}</b> ${envTag(c.env)}<div class="chips" style="flex-basis:100%">${d.ns.filter(x=>x.c===c).sort((a,b)=>b.v.deploy+b.v.sts-a.v.deploy-a.v.sts).map(x=>`<span class="chip fgp-click${x.v.mesh?' mesh':''}" style="--c:var(--gke)" data-ref="${esc(`ns:${x.c.project}/${x.c.name}/${x.n}`)}" title="${esc(x.n+' · '+x.v.env+' · '+(x.v.deploy+x.v.sts)+' workloads'+(x.v.mesh?' · in the mesh':''))}">${esc(x.n)} <span class="n">${x.v.deploy+x.v.sts}</span></span>`).join('')}</div>${d.ns.filter(x=>x.c===c).map(x=>wlHits(x.c,x.n,x.v)).join('')}</div>`).join('')||'<p class="empty">No namespaces.</p>';
+    // projects
+    const pj=d.projs.map(p=>`<div class="tm-row"><b>${esc(p)}</b> ${envTag(S.projects[p].env)}<div class="chips" style="flex-basis:100%">${svcSummary(p,SVC_ORDER)||'<span class="empty">no managed services</span>'}</div>${nameList(p,SVC_ORDER)}</div>`).join('')||'<p class="empty">No projects.</p>';
+    // shared tools + co-tenants
+    const tools=d.clusters.map(c=>{const others=[...new Set(Object.entries(c.namespaces).map(([n,v])=>v.team).filter(x=>x&&x!==t.id&&x!=='platform-team'))];
+      return `<div class="tm-row"><b>${esc(c.name)}</b><span class="rg">shared with ${others.length} other team${others.length===1?'':'s'}</span><div class="tm-tools" style="flex-basis:100%">${teamTools(c).map(([tl,v,dr])=>`<a class="tag${dr?' drift':''}" href="#shared/${esc(tl.id)}" title="${esc(tl.load)}">${esc(tl.name.replace(/\s*\(.*\)$/,''))}${v?' '+esc(v):''}${dr?'<span aria-label="differs from most clusters"> ≠</span>':''}</a>`).join('')}</div></div>`}).join('')||'<p class="empty">Not on GKE.</p>';
+    // traffic in / out
+    const NET=S.network||{};const edges={};(NET.edge||[]).forEach(e=>edges[e.id]=e.name);
+    const rows=[];
+    d.clusters.forEach(c=>{const ef=c.ingressFrom;const lbs=(S.projects[c.project]?.lbs?.k8s||[]).filter(l=>d.ns.some(x=>x.c===c&&x.n===l.service.split('/')[0]));
+      const ext=lbs.filter(l=>l.external).length;
+      rows.push(`<div class="tm-row"><b>${esc(c.name)}</b><span class="rg">${ef?(Object.keys(ef.edges||{}).map(k=>esc(edges[k]||k)).join(' + ')||'no edge provider')+' → ingress gateway':'edge not read'}${ef?.open?.length?` · <span style="color:var(--del)">open to 0.0.0.0/0</span>`:''}${lbs.length?` · ${lbs.length} own L4 LB${lbs.length>1?'s':''}${ext?` (${ext} external)`:''}`:''}</span></div>`)});
+    const gl=d.projs.reduce((a,p)=>a+(S.projects[p].lbs?.globalExternal||0),0);
+    if(gl)rows.push(`<div class="tm-row"><b>Global HTTPS LBs</b><span class="rg">${gl} in team projects (internet-facing through Google's front ends, not the firewall)</span></div>`);
+    const conn={};d.projs.forEach(p=>(S.projects[p].services.fn||[]).forEach(f=>{if(f.vpcConnector)conn[f.vpcConnector]=(conn[f.vpcConnector]||0)+1}));
+    Object.entries(conn).forEach(([k,n])=>{const tot=Object.values(NET.connectorUsers?.[k]||{}).reduce((a,b)=>a+b,0);rows.push(`<div class="tm-row"><b>${esc(k)}</b><span class="rg">VPC connector · ${n} of its ${tot} functions are this team's</span></div>`)});
+    Object.entries(NET.externalUsage||{}).forEach(([xid,u])=>t.domains.filter(dm=>u[dm]).forEach(dm=>{const x=(NET.psc||[]).find(y=>y.external===xid);rows.push(`<div class="tm-row"><b>${esc(x?.name||xid)}</b><span class="rg">SaaS over PSC · target ${esc(u[dm])}</span></div>`)}));
+    // deps
+    const depCol=(m,empty)=>Object.keys(m).length?Object.entries(m).sort((a,b)=>b[1].size-a[1].size).map(([o,ns])=>`<div class="tm-row"><b>${esc(tmName(o))}</b><span class="rg">${ns.size}</span><div class="chips" style="flex-basis:100%">${[...ns.entries()].slice(0,16).map(([id,v])=>brChip(id,v)).join('')}${ns.size>16?`<span class="chip">+${ns.size-16}</span>`:''}</div></div>`).join(''):`<p class="empty">${empty}</p>`;
+    // changes
+    const nsNames=new Set(d.ns.map(x=>`${x.c.name} › ${x.n}`));
+    const chg=(DIFF?.changes||[]).filter(c=>t.projects.includes(c.project)&&!['cluster','namespace','shared'].includes(c.category)||nsNames.has(c.name));
+    const tfAll=S.findings?S.findings.filter(f=>f.team===t.id&&envOk(f.env||'shared')):null;
+    const tf=tfAll?tfAll.filter(f=>!f.accepted):null,tAcc=tfAll?tfAll.length-tf.length:0;
+    const gaps=tf?null:teamGaps(t,d);
+    main=`<div class="br-main"><div class="br-head">
+      <h2>${esc(t.name)}${t.unowned?' <span class="env" style="border-color:var(--chg);color:var(--chg)">no owner group</span>':''}${t.department?` <span class="dept-tag">${esc(deptName(t.department))}</span>`:''}</h2>
+      <div class="chips" style="margin-top:6px">${t.groups.map(g=>`<span class="grp-chip">${esc(g)}</span>`).join('')}</div>
+      ${contactLine(t)}
+      ${!t.groups.length&&!t.unowned?'<p class="note" style="margin-top:4px">No Google group known: this team\'s ownership is set in <code>config/overrides.yaml</code> (<code>teams.domains</code> / <code>teams.namespaces</code>), not by namespace <code>owner</code> labels.</p>':''}
+      <div class="stats">${stat(d.ns.length,'namespaces')}${stat(wl,'GKE workloads')}${stat(d.clusters.length,'clusters')}${stat(d.projs.length,'projects')}${stat(prodSvc,'prod managed resources')}</div>
+      ${t.domains.length?`<p class="note" style="margin-top:4px">Apps: ${t.domains.map(x=>esc(DOM[x]?.name||x)).join(', ')}. Projects come with an app when this team owns most of its GKE workloads (override in <code>teams.domains</code>).</p>`:'<p class="note" style="margin-top:4px">Owns namespaces only: no app domain\'s projects are assigned to this team.</p>'}
+      <div class="tm-head-actions"><button type="button" id="tm-copy">Copy as Markdown</button><button type="button" id="tm-link">Copy link</button>${tf&&tf.length&&teamFindingsMail(t,tf)?`<a class="btn" href="${esc(teamFindingsMail(t,tf))}" title="Opens a draft to the team listing its open findings">Email open findings</a>`:''}</div></div>
+      <div class="tm-grid">
+        <section class="tm-sec"><h3><b>Runs on GKE</b> · cluster › namespace (workloads)</h3>${gke}</section>
+        <section class="tm-sec"><h3><b>Projects</b> · managed services</h3>${pj}</section>
+        <section class="tm-sec"><h3><b>Shared tools</b> it runs on</h3>${tools}</section>
+        <section class="tm-sec"><h3><b>How traffic reaches it</b> · shared network paths</h3>${rows.join('')||'<p class="empty">Nothing recorded.</p>'}</section>
+        <section class="tm-sec"><h3><b>Depends on</b> · owned by others</h3>${depCol(deps.out,'Nothing outside the team.')}</section>
+        <section class="tm-sec"><h3><b>Depended on by</b> · other owners</h3>${depCol(deps.inn,'Nothing outside the team depends on it.')}</section>
+        <section class="tm-sec wide"><h3><b>Findings</b> ${tf?`· ${tf.length}${tAcc?` (+${tAcc} accepted)`:''} · <a href="#overview" style="color:var(--accent);text-transform:none;letter-spacing:0">all teams</a>`:'worth a look'}</h3>${tf?(tf.length?tf.map(fdRow).join(''):'<p class="empty">Nothing flagged.</p>'):(gaps.length?`<ul class="gap-list">${gaps.map(x=>`<li>${x}</li>`).join('')}</ul>`:'<p class="empty">Nothing flagged.</p>')}</section>
+        <section class="tm-sec wide"><h3><b>Changes</b> ${DIFF?.from?`${esc(DIFF.from)} → ${esc(DIFF.to)}`:''}</h3>${chg.length?chg.map(c=>chgRow(c)).join(''):'<p class="empty">No changes in the last diff.</p>'}</section>
+      </div>
+      <div class="br-legend"><span class="chip mesh" style="--c:var(--gke)">ns</span> in the mesh <span class="chip inf" style="--c:var(--muted);border-style:dashed">dashed</span> link inferred from names; click any resource for details</div></div>`;
+    el.dataset.md=teamMarkdown(t,d,deps);
+  }
+  el.innerHTML=`<p class="note" style="margin-top:4px">What each team owns in GCP. Teams come from the <code>owner</code> label on namespaces (the team's Google groups); a team gets an app's projects when it owns most of that app's GKE workloads. Apps marked <b>no owner</b> have projects but no namespace owner group. Filter and environment controls apply.</p><div class="br">${side}${main}</div>`;
+  el.querySelectorAll('.br-item').forEach(b=>b.addEventListener('click',()=>{PICKED=true;location.hash='#teams/'+encodeURIComponent(b.dataset.id)}));
+  showPicked(el);
+  const cp=(txt,btn,label)=>{navigator.clipboard?.writeText(txt).then(()=>{btn.textContent='Copied';setTimeout(()=>btn.textContent=label,1500)},()=>{btn.textContent='Copy failed'})};
+  bindAccept(el);
+  el.querySelector('#tm-copy')?.addEventListener('click',e=>cp(el.dataset.md,e.target,'Copy as Markdown'));
+  el.querySelector('#ct-copy')?.addEventListener('click',e=>cp(el.dataset.md,e.target,'Copy as Markdown'));
+  el.querySelectorAll('.own-copy').forEach(b=>b.addEventListener('click',()=>cp(b.dataset.copy,b,'Copy')));
+  el.querySelectorAll('.own-seg button').forEach(b=>b.addEventListener('click',()=>{OWNSRC=b.dataset.src;renderTeams()}));
+  el.querySelector('#tm-link')?.addEventListener('click',e=>cp(location.href.split('#')[0]+'#teams/'+encodeURIComponent(sel),e.target,'Copy link'));
+}
+
+/* ---------- topology ---------- */
+let TOPO_HOT=null;
+function renderTopo(){
+  const prodView=ENV!=='nonprod';
+  const domIdx=d=>d?DOMS.indexOf(d):99;
+  const cls=S.clusters.filter(c=>prodView?c.env==='prod':c.env==='non-prod').filter(c=>NSROWS.some(r=>r.c===c));
+  const W=980,LX=16,LW=330,RX=640,RW=324;
+  const left=[];let y=36;
+  cls.sort((a,b)=>NSROWS.filter(r=>r.c===b).length-NSROWS.filter(r=>r.c===a).length);
+  cls.forEach(c=>{
+    const rows=NSROWS.filter(r=>r.c===c).filter(r=>hit(r.ns,c.name,c.project,r.dom?.name||'')).sort((a,b)=>domIdx(a.dom)-domIdx(b.dom)||b.d-a.d);
+    if(!rows.length)return;
+    left.push({type:'cl',c,y,h:34+rows.length*20+8});y+=34;rows.forEach(r=>{left.push({type:'ns',r,y});y+=20});y+=22;
+  });
+  const needDoms=new Set(left.filter(x=>x.type==='ns'&&x.r.dom&&!x.r.dom.shared).map(x=>x.r.dom.id));
+  const projs=Object.keys(S.projects).filter(p=>{const P=S.projects[p];if(!needDoms.has(P.domain))return false;return prodView?P.env==='prod':!['prod','prod-prev','shared','sandbox'].includes(P.env)})
+    .filter(p=>SVC_ORDER.some(k=>svcs(p,k).length)).sort((a,b)=>domIdx(DOM[S.projects[a].domain])-domIdx(DOM[S.projects[b].domain])||a.localeCompare(b));
+  const right=[];let ry=36;projs.forEach(p=>{right.push({p,y:ry});ry+=48});
+  const H=Math.max(y,ry)+10;
+  const links=[];
+  left.filter(x=>x.type==='ns'&&x.r.dom&&!x.r.dom.shared).forEach(x=>{
+    const cand=right.filter(rp=>S.projects[rp.p].domain===x.r.dom.id);
+    let tgt=prodView?cand:cand.filter(rp=>S.projects[rp.p].env===x.r.env);const exact=tgt.length>0;
+    if(!tgt.length&&!prodView)tgt=cand;
+    tgt.forEach(rp=>links.push({x,rp,exact:prodView||exact}));
+  });
+  const P=[];
+  P.push(`<text x="${LX}" y="20" font-size="12" fill="currentColor" opacity=".7" letter-spacing=".08em">GKE CLUSTER › APP NAMESPACE (WORKLOADS)</text>`);
+  P.push(`<text x="${RX}" y="20" font-size="12" fill="currentColor" opacity=".7" letter-spacing=".08em">DOMAIN PROJECT › MANAGED SERVICES</text>`);
+  links.forEach(l=>{const y1=l.x.y+10,y2=l.rp.y+20,x1=LX+LW,x2=RX,mx=(x1+x2)/2,d=`M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`,r=l.x.r;
+    P.push(`<g class="rel" data-ref="${esc(`rel:inf|ns:${r.c.project}/${r.c.name}/${r.ns}|project:${l.rp.p}`)}"><path class="hit" d="${d}" style="fill:none;stroke:transparent;stroke-width:10"/><path class="lnk" data-ns="${esc(r.c.name+'|'+r.ns)}" data-p="${esc(l.rp.p)}" d="${d}" stroke-dasharray="${l.exact?'5 3':'2 4'}"/></g>`)});
+  left.forEach(x=>{
+    if(x.type==='cl'){const c=x.c;
+      P.push(`<g class="hot" tabindex="0" role="button" data-ref="${esc(`cluster:${c.project}/${c.name}`)}" aria-label="${esc('Details for cluster '+c.name)}"><rect x="${LX}" y="${x.y}" width="${LW}" height="${x.h}" rx="6" fill="var(--panel2)" stroke="var(--gke)"/>`,
+        `<text x="${LX+10}" y="${x.y+15}" font-size="12.5" font-weight="600" fill="var(--gke)">${esc(c.name)}</text>`,
+        `<text x="${LX+10}" y="${x.y+28}" font-size="11" fill="currentColor" opacity=".65">${esc(c.project)} · ${esc(c.location)} · ${c.nodePools} node pools</text></g>`);
+    }else{const r=x.r;const plat=!r.dom||r.dom.shared;
+      P.push(`<g class="row hot" tabindex="0" role="button" aria-label="${esc('Details for namespace '+r.ns+' on '+r.c.name)}" data-ns="${esc(r.c.name+'|'+r.ns)}" data-ref="${esc(`ns:${r.c.project}/${r.c.name}/${r.ns}`)}"><rect x="${LX+8}" y="${x.y+1}" width="${LW-16}" height="18" rx="3" fill="var(--panel)" ${plat?'opacity=".6"':''}/>`+
+        `<text x="${LX+16}" y="${x.y+14}" font-size="12" fill="currentColor" ${plat?'opacity=".55"':''}>${esc(r.ns)}</text>`+
+        `<text x="${LX+LW-14}" y="${x.y+14}" font-size="11.5" text-anchor="end" fill="currentColor" opacity=".6">${r.d+r.s}</text><title>${esc(r.ns)}: ${r.d} deployments, ${r.s} statefulsets${r.dom?' · '+esc(r.dom.name):''}</title></g>`);
+    }
+  });
+  right.forEach(rp=>{const Pj=S.projects[rp.p];const d=DOM[Pj.domain];
+    const badges=SVC_ORDER.filter(k=>svcs(rp.p,k).length).map(k=>[k,svcs(rp.p,k).length]);
+    let bx=RX+10;const bs=badges.map(([k,n])=>{const lbl=({fn:'Fn',run:'Run',sql:'SQL',redis:'Redis',spanner:'Spanner',composer:'Composer',gae:'GAE'})[k]+' '+n;const w=lbl.length*7+10;const s=`<rect x="${bx}" y="${rp.y+24}" width="${w}" height="16" rx="3" fill="none" stroke="var(${SVC[k][1]})"/><text x="${bx+5}" y="${rp.y+36}" font-size="11" fill="var(${SVC[k][1]})">${lbl}</text>`;bx+=w+4;return s}).join('');
+    // app label gets whatever width the project name leaves (mono 12px ≈ 7.3px/char, label 10.5px ≈ 6.4px/char)
+    const room=Math.floor((RW-30-rp.p.length*7.3)/6.4);
+    const dn0=d?d.name:'',dn=room<4?'':dn0.length>room?dn0.slice(0,room-1)+'…':dn0;
+    P.push(`<g class="row hot" tabindex="0" role="button" aria-label="${esc('Details for project '+rp.p)}" data-p="${esc(rp.p)}" data-ref="${esc('project:'+rp.p)}"><rect x="${RX}" y="${rp.y}" width="${RW}" height="44" rx="6" fill="var(--panel2)" stroke="var(--line)"/>`+
+      `<text x="${RX+10}" y="${rp.y+16}" font-size="12" font-weight="500" fill="currentColor">${esc(rp.p)}</text><text x="${RX+RW-10}" y="${rp.y+16}" font-size="10.5" text-anchor="end" fill="currentColor" opacity=".6">${esc(dn)}</text><title>${esc(rp.p+(dn0?' · '+dn0:''))}</title>${bs}</g>`);
+  });
+  const caption=prodView
+    ?'Prod: apps share a few GKE clusters in the shared host projects. Each team’s Functions, Redis and Cloud SQL live in that team’s own prod project, so most links cross a project boundary. Every link is inferred from app names (dashed), not observed traffic. Faded namespaces are platform tooling. A namespace with no link has no prod project with managed services in the inventory.'
+    :'Non-prod: one preprod-backend cluster hosts dev, QA and load namespaces side by side. All links are inferred from names. Long dashes go to the project that matches the namespace’s environment (catalog-qa-live → acme-gcp-catalog-qa); short dashes mean the namespace name has no environment in it, so it links to every non-prod project for that app.';
+  document.getElementById('v-topology').innerHTML=`
+    <p class="note" style="margin-top:4px">Showing <b>${prodView?'prod':'non-prod'}</b> clusters. Use the Prod / Non-prod switch above. Sandbox, POC and Composer-only clusters are left out; see Inventory. Hover a row to trace its links; click a row, cluster or link for details.</p>
+    <figure><div class="scroller"><svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(caption)}" style="color:var(--ink)">${P.join('')}</svg></div><figcaption>${esc(caption)}</figcaption></figure>`;
+  const svg=document.querySelector('#v-topology svg');
+  const setHot=(ns,p)=>svg.querySelectorAll('.lnk').forEach(l=>l.classList.toggle('hot',!!((ns&&l.dataset.ns===ns)||(p&&l.dataset.p===p))));
+  // when the pointer leaves, fall back to the row whose details are open
+  const selHot=()=>{const r=PANEL?.isOpen?PANEL.ref:'',g=r&&[...svg.querySelectorAll('.row')].find(x=>x.dataset.ref===r);setHot(g?g.dataset.ns:null,g?g.dataset.p:null)};
+  TOPO_HOT=selHot;
+  svg.querySelectorAll('.row').forEach(g=>{const f=()=>setHot(g.dataset.ns,g.dataset.p);
+    g.addEventListener('mouseenter',f);g.addEventListener('focus',f);g.addEventListener('mouseleave',selHot);g.addEventListener('blur',selHot)});
+}
+
+/* ---------- architecture ---------- */
+async function renderArch(){
+  const el=document.getElementById('v-architecture');
+  if(!ARCH){el.innerHTML='<p class="empty">Loading diagram…</p>';
+    try{const r=await fetch('architecture.svg',{cache:'no-cache'});if(!r.ok)throw new Error('HTTP '+r.status);ARCH=await r.text()}catch(e){el.innerHTML=`<div class="error">Couldn't load architecture.svg (${esc(e.message)}).</div>`;return}}
+  el.innerHTML=`<p class="note" style="margin-top:4px">Prod only, generated from today's snapshot. Click any box, namespace row or link for details. Dashed links from namespaces to team projects are inferred from names; solid links come from resource configuration (VPC firewall rules for Akamai and Apigee, load balancers, VPC connector settings, PSC endpoints, SQL replicas). The environment filter and search don't apply here.</p>
+    <figure><div class="scroller">${ARCH}</div><figcaption>Production architecture as of ${esc(S.meta.snapshotDate)}.</figcaption></figure>
+    <div class="dl">Downloads (light theme, for docs or slides): <a href="architecture.png" download>PNG</a><a href="architecture-light.svg" download>SVG</a></div>`;
+}
+
+/* ---------- shared tools ---------- */
+/* Per-cluster shared tooling (config: shared_tools). Tenants and mesh membership are decided in footprint/model.py. */
+const SH_CAT={traffic:'--k-net',metrics:'--sql',logging:'--run',tracing:'--spanner',policy:'--fn',security:'--redis',backup:'--gae'};
+const shColor=t=>SH_CAT[t.category]||'--muted';
+const shShort=t=>t.name.replace(/\s*\(.*\)$/,'');
+let SHT='';
+const SH_ENV_ORD={prod:0,'prod-prev':1,'non-prod':2,shared:3};
+const shShown=c=>!/composer/.test(c.name)&&c.env in SH_ENV_ORD;
+const SH_MODAL={};
+function shModal(tid){ // most common version of a tool across the clusters the Shared tab shows (memoized per snapshot)
+  if(own(SH_MODAL,tid))return SH_MODAL[tid];
+  const c={};S.clusters.filter(shShown).forEach(cl=>{const v=cl.tools?.[tid]?.versions;if(v)c[v.join(', ')]=(c[v.join(', ')]||0)+1});
+  return SH_MODAL[tid]=Object.entries(c).sort((a,b)=>b[1]-a[1])[0]?.[0];
+}
+function shTenants(c,t){ // [ns, v] tenants of tool t on cluster c
+  return (c.tenants||[]).map(ns=>[ns,c.namespaces[ns]]).filter(([,v])=>!t||t.tenancy!=='mesh'||v.mesh);
+}
+function shTenantChips(c,t,cap=40){
+  const ts=shTenants(c,t).sort((a,b)=>b[1].deploy+b[1].sts-a[1].deploy-a[1].sts);
+  if(!ts.length)return '<span class="empty">No app namespaces</span>';
+  const chip=([ns,v])=>`<span class="chip${v.mesh?' mesh':''}${Q&&hit(ns,DOM[v.domain]?.name||'')?' hit':''}" style="--c:var(--gke)" title="${esc(ns+' · '+(DOM[v.domain]?.name||'')+' · '+(v.deploy+v.sts)+' workloads'+(v.mesh?' · in the mesh':''))}">${esc(ns)} <span class="n">${v.deploy+v.sts}</span></span>`;
+  return `<div class="chips">${ts.slice(0,cap).map(chip).join('')}${ts.length>cap?`<span class="chip">+${ts.length-cap}</span>`:''}</div>`;
+}
+function renderShared(){
+  const el=document.getElementById('v-shared');
+  const ALL_TOOLS=S.sharedTools||[];
+  if(!ALL_TOOLS.length||!S.clusters.some(c=>c.tools)){el.innerHTML='<p class="empty">This snapshot has no shared-tool data. Re-run the pipeline with <code>shared_tools</code> in overrides.yaml.</p>';return}
+  // clusters worth showing: real environments, not Composer-managed, filtered by env + search (cluster or any tenant)
+  const ENV_ORD={prod:0,'prod-prev':1,'non-prod':2,shared:3};
+  const cls=S.clusters.filter(c=>c.tools&&!/composer/.test(c.name)&&c.env in ENV_ORD&&envOk(c.env))
+    .filter(c=>hit(c.name,c.project,...(c.tenants||[]).flatMap(ns=>[ns,DOM[c.namespaces[ns].domain]?.name||''])))
+    .sort((a,b)=>ENV_ORD[a.env]-ENV_ORD[b.env]||(b.tenants||[]).length-(a.tenants||[]).length||a.name.localeCompare(b.name));
+  // tools on none of the shown clusters (e.g. GMP: Composer and sandbox only) would be an empty column
+  const TOOLS=ALL_TOOLS.filter(t=>S.clusters.some(c=>c.tools?.[t.id]&&!/composer/.test(c.name)&&c.env in ENV_ORD));
+  const tsel=TOOLS.find(t=>t.id===(hashArg()||SHT));SHT=tsel?.id||'';
+  const modal={};TOOLS.forEach(t=>modal[t.id]=shModal(t.id));
+  // tool cards
+  const cards=TOOLS.map(t=>{
+    const on=cls.filter(c=>c.tools[t.id]);const ten=on.reduce((n,c)=>n+shTenants(c,t).length,0);
+    const prodTen=on.filter(c=>c.env==='prod').reduce((n,c)=>n+shTenants(c,t).length,0);
+    const vers=new Set(on.map(c=>c.tools[t.id].versions?.join(', ')).filter(Boolean));
+    return `<button type="button" class="sh-tool" data-t="${esc(t.id)}" aria-pressed="${t.id===SHT}" style="--c:var(${shColor(t)})"><span class="cat">${esc(t.category)}</span><span class="nm">${esc(t.name)}</span>
+      <span class="ct">${on.length} cluster${on.length===1?'':'s'} · ${ten} app ns${t.tenancy==='mesh'?' meshed':''}${prodTen?` (${prodTen} prod)`:''}${vers.size>1?`<br><span class="drift">${vers.size} versions in use</span>`:''}</span></button>`}).join('');
+  // matrix
+  const groups={prod:'Prod','prod-prev':'Prod (previous)','non-prod':'Non-prod',shared:'Platform (shared projects)'};
+  let lastEnv='';const rows=[];
+  cls.forEach(c=>{
+    if(c.env!==lastEnv){rows.push(`<tr class="grp"><th colspan="${TOOLS.length+2}">${esc(groups[c.env])}</th></tr>`);lastEnv=c.env}
+    const cells=TOOLS.map(t=>{const x=c.tools[t.id];const sel=t.id===SHT?' sel':'';
+      if(!x)return `<td class="v off${sel}" title="${esc(t.name)} not found on ${esc(c.name)}">—</td>`;
+      const v=x.versions?.join(', ');const drift=v&&modal[t.id]&&v!==modal[t.id];
+      const extra=t.tenancy==='mesh'?`<small>${shTenants(c,t).length}/${(c.tenants||[]).length} meshed</small>`:'';
+      return `<td class="v${drift?' drift':''}${sel}" title="${esc(t.name+' on '+c.name+': '+x.workloads+' workloads'+(v?' · '+v:'')+(drift?' · most clusters run '+modal[t.id]:''))}">${v?esc(v):'✓'}${drift?'<span class="dm" aria-label="differs from most clusters"> ≠</span>':''}${extra}</td>`}).join('');
+    rows.push(`<tr><td class="clc">${esc(c.name)}<small>${esc(c.project)}</small></td>${cells}<td class="ten">${shTenantChips(c,null,14)}</td></tr>`);
+  });
+  const head=`<tr><th>Cluster</th>${TOOLS.map(t=>`<th class="t${t.id===SHT?' sel':''}" data-t="${esc(t.id)}" style="--c:var(${shColor(t)})"><button type="button" class="th-btn" data-t="${esc(t.id)}">${esc(shShort(t))}</button></th>`).join('')}<th>Tenant apps (namespace · workloads)</th></tr>`;
+  // detail for the selected tool
+  let detail='';
+  if(tsel){
+    const on=cls.filter(c=>c.tools[tsel.id]);
+    const doms=new Set(),prodDoms=new Set();let nTen=0;
+    on.forEach(c=>shTenants(c,tsel).forEach(([ns,v])=>{nTen++;const d=DOM[v.domain]?.name;if(d){doms.add(d);if(c.env==='prod')prodDoms.add(d)}}));
+    const stat=(v,l)=>`<div class="stat"><b>${v}</b><span>${esc(l)}</span></div>`;
+    detail=`<div class="sh-detail" style="--c:var(${shColor(tsel)})"><h2>${esc(tsel.name)}<small>${esc(tsel.category)} · ${tsel.tenancy==='mesh'?'tenants: namespaces labelled for sidecar injection':'tenants: every app namespace on the cluster'}</small></h2>
+      <p class="load">${esc(tsel.load)}</p>
+      <div class="stats">${stat(on.length,'clusters')}${stat(nTen,'app namespaces')}${stat(doms.size,'apps')}${stat(prodDoms.size,'apps in prod')}</div>
+      ${prodDoms.size?`<p class="note" style="margin-top:2px">Prod apps sharing it: ${[...prodDoms].sort().map(esc).join(', ')}</p>`:''}
+      <div class="sh-cols">${on.map(c=>{const x=c.tools[tsel.id];const v=x.versions?.join(', ');const drift=v&&v!==modal[tsel.id];
+        return `<div class="pcard"><h4>${esc(c.name)} ${envTag(c.env)}</h4><div class="meta" style="font:12px var(--f-mono);color:var(--muted)">${v?`<span style="${drift?'color:var(--chg);font-weight:600':''}">${esc(v)}</span>${drift?` (most run ${esc(modal[tsel.id])})`:''} · `:''}${x.workloads} workloads</div>${shTenantChips(c,tsel)}</div>`}).join('')||'<p class="empty">Not on any cluster in this view.</p>'}</div></div>`;
+  }
+  // what a search hit shares: app -> tools
+  let appLine='';
+  if(Q){
+    const used={};let nsHits=0;
+    cls.forEach(c=>(c.tenants||[]).forEach(ns=>{const v=c.namespaces[ns];if(!hit(ns,DOM[v.domain]?.name||''))return;nsHits++;
+      TOOLS.forEach(t=>{if(c.tools[t.id]&&(t.tenancy!=='mesh'||v.mesh))(used[t.id]=used[t.id]||new Set()).add(c.name)})}));
+    if(nsHits)appLine=`<p class="note" style="margin-top:10px"><b>${nsHits} matching app namespace${nsHits>1?'s':''}</b> share: ${TOOLS.filter(t=>used[t.id]).map(t=>`${esc(shShort(t))} (${used[t.id].size} cluster${used[t.id].size>1?'s':''})`).join(' · ')||'nothing tracked'}.</p>`;
+  }
+  // org-wide shared resources (Shared VPC host)
+  const net=S.network||{};
+  const conn=Object.entries(net.connectorUsers||{}).map(([k,ds])=>{const tot=Object.values(ds).reduce((a,b)=>a+b,0);
+    return `<div class="pcard"><h4>${esc(k)} <span>Serverless VPC connector · ${tot} functions</span></h4><div class="chips">${Object.entries(ds).map(([d,n])=>`<span class="chip" style="--c:var(--fn)">${esc(DOM[d]?.name||d)} <span class="n">${n}</span></span>`).join('')}</div></div>`}).join('');
+  const psc={};(net.psc||[]).forEach(x=>{(psc[x.name]=psc[x.name]||{id:x.external,targets:[],n:0});psc[x.name].targets.push(x.target);psc[x.name].n+=x.count});
+  const pscCards=Object.entries(psc).map(([name,x])=>{const users=Object.keys(net.externalUsage?.[x.id]||{});
+    return `<div class="pcard"><h4>${esc(name)} <span>PSC · ${x.n} endpoints · ${x.targets.length} targets</span></h4><div class="chips">${users.length?users.map(d=>`<span class="chip" style="--c:var(--k-ext)">${esc(DOM[d]?.name||d)}</span>`).join(''):'<span class="empty">Consumers not mapped in overrides.yaml</span>'}</div></div>`}).join('');
+  el.innerHTML=`<p class="note" style="margin-top:4px">Tools every app on a cluster shares. Each cluster runs its own copy, and every app namespace on it is a tenant: its logs, metrics, traces and traffic land there, so one app's change can load a tool for all of them. Mesh tenancy comes from the namespace's sidecar-injection label (<span class="chip mesh" style="--c:var(--gke);font-size:11px">ns</span>); the other tools collect from every pod. Amber versions differ from what most clusters run. Composer and sandbox clusters are left out. Search for an app to see what it shares.</p>
+    ${appLine}
+    <div class="sh-tools" role="group" aria-label="Shared tools">${cards}</div>
+    ${detail}
+    <div class="scroller"><table class="shm"><thead>${head}</thead><tbody>${rows.join('')||`<tr><td colspan="${TOOLS.length+2}" class="empty">No clusters match.</td></tr>`}</tbody></table></div>
+    <h3 class="sh-h">Shared across clusters</h3>
+    <p class="note">Network paths in the Shared VPC host that many apps' serverless workloads go through. Connector use is from function config for projects with details (prod and shared); PSC consumers come from <code>externals[].used_by</code>.</p>
+    <div class="sh-org">${conn}${pscCards}</div>
+    <p class="note">Not shown yet: how much each app sends to these tools (log GiB, metric series, spans, mesh requests). That needs telemetry from each cluster's Prometheus and Loki, not inventory.</p>`;
+  const pick=id=>{SHT=SHT===id?'':id;history.replaceState(null,'','#shared'+(SHT?'/'+SHT:''));renderShared()};
+  el.querySelectorAll('.sh-tool,.th-btn').forEach(b=>b.addEventListener('click',()=>pick(b.dataset.t)));
+}
+
+/* ---------- blast radius ---------- */
+/* Graph comes from the snapshot (footprint/graph.py). Edges: [src, dst, kind, why], src depends on dst.
+   kind: in = containment, cfg = resource config, inf = inferred from names. "Certain" impact follows in/cfg only. */
+const KIND={project:['Project','--muted'],cluster:['GKE','--gke'],ns:['Namespace','--gke'],lb:['LB','--k-net'],connector:['Connector','--k-net'],
+  psc:['PSC','--k-ext'],topic:['Topic','--k-pubsub'],fn:['Function','--fn'],run:['Run','--run'],sql:['SQL','--sql'],redis:['Redis','--redis'],
+  spanner:['Spanner','--spanner'],composer:['Composer','--composer'],gae:['GAE','--gae'],secret:['Secret','--k-secret'],tool:['Mesh','--k-net']};
+const BR_GROUPS={all:Object.keys(KIND).filter(k=>k!=='project'),net:['connector','psc','lb','topic','tool'],data:['sql','redis','spanner','secret'],compute:['cluster','ns','fn','run','composer','gae'],project:['project']};
+let G=null,BRK='all';
+function brGraph(){
+  if(G)return G;
+  const N=S.graph?.nodes||{},fwd={},rev={};
+  (S.graph?.edges||[]).forEach(([a,b,k,w])=>{(fwd[a]=fwd[a]||[]).push({id:b,k,w});(rev[b]=rev[b]||[]).push({id:a,k,w})});
+  G={N,fwd,rev,cache:{}};return G;
+}
+function walk(id,adj,certainOnly){
+  const seen=new Map([[id,{hop:0}]]),q=[id];
+  while(q.length){const x=q.shift(),h=seen.get(x).hop;
+    (adj[x]||[]).forEach(e=>{if(certainOnly&&e.k==='inf')return;if(!seen.has(e.id)){seen.set(e.id,{hop:h+1,from:x,why:e.w,k:e.k});q.push(e.id)}})}
+  seen.delete(id);return seen;
+}
+function impact(id){
+  const g=brGraph();if(g.cache[id])return g.cache[id];
+  const cert=walk(id,g.rev,true),all=walk(id,g.rev,false);
+  const out=new Map();all.forEach((v,k)=>out.set(k,{...(cert.get(k)||v),inf:!cert.has(k)}));
+  return g.cache[id]={down:out,nCert:cert.size,nPoss:all.size-cert.size};
+}
+function upstream(id){const g=brGraph();const cert=walk(id,g.fwd,true),all=walk(id,g.fwd,false);
+  const out=new Map();all.forEach((v,k)=>out.set(k,{...(cert.get(k)||v),inf:!cert.has(k)}));return out}
+const brHref=id=>'#blast/'+encodeURIComponent(id);
+// How id is reached from the selected resource (for the detail panel): the chain of graph edges, closest to sel first.
+function brPath(sel,id){
+  if(!S?.graph||!sel||!id||sel===id)return null;
+  brGraph();if(!G.N[sel]||!G.N[id])return null;
+  const dn=impact(sel).down,up=upstream(sel),m=dn.has(id)?dn:up.has(id)?up:null;if(!m)return null;
+  const steps=[];let x=id,guard=0;
+  while(x!==sel&&m.has(x)&&guard++<64){const v=m.get(x);steps.unshift({id:x,why:v.why,k:v.k});x=v.from}
+  return {dir:m===dn?'down':'up',sel,steps,inf:m.get(id).inf};
+}
+function brChip(id,v){const n=G.N[id];const [kl,kc]=KIND[n.k]||[n.k,'--muted'];
+  const via=v&&v.from?`${v.why}: ${G.N[v.from]?.n||v.from}`:'';
+  return `<a class="chip${v&&v.inf?' inf':''}" style="--c:var(${kc})" href="${brHref(id)}" data-ref="${esc(id)}" title="${esc(kl+': '+n.n+(n.sub?' · '+n.sub:'')+(via?'\n'+via:'')+(v&&v.inf?'\n(possible: path includes an inferred link)':''))}">${esc(n.n)}</a>`}
+function brColumn(title,entries,cls=''){
+  if(!entries.length)return `<div class="col ${cls}"><div class="col-h">${title}</div><div class="empty">Nothing</div></div>`;
+  const by={};entries.forEach(([id,v])=>{const n=G.N[id],p=n.k==='project'?'Projects':(n.p||'Shared');(by[p]=by[p]||[]).push([id,v])});
+  const kOrd=Object.keys(KIND);
+  const groups=Object.entries(by).sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0])).map(([p,xs])=>{
+    xs.sort((a,b)=>(a[1].inf-b[1].inf)||kOrd.indexOf(G.N[a[0]].k)-kOrd.indexOf(G.N[b[0]].k)||G.N[a[0]].n.localeCompare(G.N[b[0]].n));
+    const kinds={};xs.forEach(([id])=>{const k=G.N[id].k;kinds[k]=(kinds[k]||0)+1});
+    const sum=Object.entries(kinds).map(([k,n])=>`${n} ${(KIND[k]||[k])[0]}`).join(' · ');
+    const env=S.projects[p]?.env;const CAP=18;
+    const chips=xs.slice(0,CAP).map(([id,v])=>brChip(id,v)).join('');
+    const more=xs.length>CAP?`<details class="names"><summary>${xs.length-CAP} more</summary><div class="chips">${xs.slice(CAP).map(([id,v])=>brChip(id,v)).join('')}</div></details>`:'';
+    return `<div class="grp"><div class="grp-h">${esc(p)} ${env?envTag(env):''} <span class="rg">${esc(sum)}</span></div><div class="chips">${chips}</div>${more}</div>`}).join('');
+  return `<div class="col ${cls}"><div class="col-h">${title}</div>${groups}</div>`;
+}
+function renderBlast(){
+  const el=document.getElementById('v-blast');
+  if(!S.graph){el.innerHTML='<p class="empty">This snapshot has no dependency graph. Re-run the pipeline to add one.</p>';return}
+  brGraph();
+  const want=BR_GROUPS[BRK];
+  const cands=Object.entries(G.N).filter(([id,n])=>(!want||want.includes(n.k))&&(!n.env||envOk(n.env))&&hit(n.n,n.p||'',n.sub||'',DOM[n.dom]?.name||''))
+    .map(([id])=>[id,impact(id)]).filter(([,m])=>m.nCert+m.nPoss>0)
+    .sort((a,b)=>b[1].nCert-a[1].nCert||b[1].nPoss-a[1].nPoss||G.N[a[0]].n.localeCompare(G.N[b[0]].n));
+  let sel=hashArg();
+  if(!own(G.N,sel))sel=(ENV==='all'&&cands.find(([id])=>G.N[id].env==='prod')?.[0])||cands[0]?.[0]||'';  // default to a prod resource
+  const list=cands.slice(0,150).map(([id,m])=>{const n=G.N[id];const [kl,kc]=KIND[n.k]||[n.k,'--muted'];
+    return `<button type="button" class="br-item" data-id="${esc(id)}" aria-current="${id===sel}"><span class="nm"><span class="kind" style="--c:var(${kc})">${esc(kl)}</span>${esc(n.n)}</span><span class="pj">${esc(n.p||n.sub||'')}</span><span class="ct">${m.nCert}${m.nPoss?`<small>+${m.nPoss} possible</small>`:'<small>certain</small>'}</span></button>`}).join('');
+  const side=`<aside class="br-side"><div class="seg" role="group" aria-label="Resource type">${Object.keys(BR_GROUPS).map(k=>`<button type="button" data-k="${k}" aria-pressed="${k===BRK}">${({all:'Resources',net:'Network',data:'Data',compute:'Compute',project:'Projects'})[k]}</button>`).join('')}</div>
+    <div class="br-list" role="list">${list||'<p class="empty" style="padding:0 12px">Nothing matches that filter.</p>'}</div></aside>`;
+  let main='<div class="br-main"><p class="empty" style="padding:16px">Pick a resource.</p></div>';
+  if(sel){
+    const n=G.N[sel],[kl,kc]=KIND[n.k]||[n.k,'--muted'],m=impact(sel),up=upstream(sel);
+    const down=[...m.down.entries()];
+    const doms=[...new Set(down.map(([id])=>G.N[id].dom).filter(d=>d&&DOM[d]&&!DOM[d].shared&&d!=='platform'))].map(d=>DOM[d].name);
+    const projs=new Set(down.map(([id])=>G.N[id].p).filter(Boolean));
+    const prodN=down.filter(([id])=>G.N[id].env==='prod').length;
+    const hops=[1,2,3].map(h=>down.filter(([,v])=>h<3?v.hop===h:v.hop>=3));
+    const stat=(v,l,c)=>`<div class="stat"><b${c?` style="color:var(${c})"`:''}>${v}</b><span>${esc(l)}</span></div>`;
+    main=`<div class="br-main"><div class="br-head">
+      <h2><span class="kind" style="--c:var(${kc})">${esc(kl)}</span>${esc(n.n)} ${n.env?envTag(n.env):''}</h2>
+      <div class="meta">${esc([n.p,n.sub,DOM[n.dom]?.name].filter(Boolean).join(' · '))}</div>
+      <div class="stats">${stat(m.nCert,'certain impact','--prod')}${stat(m.nPoss,'possible (inferred link)')}${stat(prodN,'prod resources')}${stat(projs.size,'projects')}${stat(doms.length,'apps')}</div>
+      ${doms.length?`<p class="note" style="margin-top:6px">Apps affected: ${doms.map(esc).join(', ')}</p>`:''}</div>
+      <div class="flow">
+        ${brColumn('Depends on',[...up.entries()].sort((a,b)=>a[1].hop-b[1].hop))}
+        <div class="col sel"><div class="col-h">Selected</div><div class="chips">${brChip(sel)}</div><p class="note">${esc(n.sub||'')}</p><p class="note">If this fails, everything to the right is affected. Click any resource for details and how it is reached; Ctrl/Cmd-click opens it here instead.</p></div>
+        ${brColumn('<b>Breaks</b> · direct',hops[0])}
+        ${hops[1].length?brColumn('<b>Breaks</b> · 2 hops',hops[1]):''}
+        ${hops[2].length?brColumn('<b>Breaks</b> · 3+ hops',hops[2]):''}
+      </div>
+      <div class="br-legend"><span class="chip" style="--c:var(--muted)">solid</span> certain: containment or resource config (connector, replica, LB, Pub/Sub trigger or publish topic, Secret Manager secret, Istio sidecar-injection label) <span class="chip inf" style="--c:var(--muted);border-style:dashed">dashed</span> possible: the path includes a link inferred from app and environment names</div></div>`;
+  }
+  el.innerHTML=`<p class="note" style="margin-top:4px">What breaks if one resource fails. The list ranks resources by how much depends on them. Filter and environment controls apply to the list. Not modeled: IAM, DNS, Shared VPC routing, and service-to-service calls, so "certain" is a floor, not the full blast radius.</p><div class="br">${side}${main}</div>`;
+  el.querySelectorAll('.br-item').forEach(b=>b.addEventListener('click',()=>{PICKED=true;location.hash=brHref(b.dataset.id)}));
+  showPicked(el);
+  el.querySelectorAll('.br-side .seg button').forEach(b=>b.addEventListener('click',()=>{BRK=b.dataset.k;history.replaceState(null,'','#blast');render()}));
+  const lst=el.querySelector('.br-list'),cur=el.querySelector('.br-item[aria-current="true"]');
+  if(lst&&cur)lst.scrollTop=Math.max(0,cur.offsetTop-lst.clientHeight/3);
+}
+
+/* ---------- inventory ---------- */
+/* Cloud Functions flags. Config details exist only where the run fetched them (prod and shared projects);
+   a function without details matches no flag rather than every flag. */
+const FN_FLAGS={
+  ingress:['Ingress: all traffic',x=>x.ingress==='all','warn'],
+  state:['Not active',x=>x.state&&x.state!=='ACTIVE','warn'],
+  max1:['Max 1 instance',x=>x.maxInstances===1,''],
+  secrets:['Reads secrets',x=>(x.secrets||[]).length>0,''],
+  publishes:['Publishes to a topic',x=>(x.publishes||[]).length>0,''],
+  noteam:['No team label',x=>fnDetailed(x)&&!x.team,''],
+};
+let FNF='';
+const fnDetailed=x=>!!(x.runtime||x.state);
+function fnTags(x){
+  const t=[];
+  if(x.state&&x.state!=='ACTIVE')t.push(['bad',x.state]);
+  if(x.ingress)t.push([x.ingress==='all'?'warn':'','ingress '+x.ingress]);
+  if(x.trigger)t.push(['',x.trigger]);
+  if(x.runtime)t.push(['',x.runtime]);
+  if(x.memory)t.push(['',x.memory]);
+  if(x.maxInstances!=null)t.push([x.maxInstances===1?'warn':'',`max ${x.maxInstances}`+(x.minInstances?` · min ${x.minInstances}`:'')]);
+  if(x.secrets?.length)t.push(['',`${x.secrets.length} secret${x.secrets.length>1?'s':''}`]);
+  if(x.publishes?.length)t.push(['','→ '+x.publishes.map(s=>s.split('/').pop()).join(', ')]);
+  if(x.team)t.push(['','team '+x.team]);
+  if(x.updated)t.push(['','deployed '+x.updated]);
+  return t.map(([c,s])=>`<span class="tag ${c}">${esc(s)}</span>`).join('');
+}
+function fnTitle(x){return [x.serviceAccount,x.vpcConnector&&'connector '+x.vpcConnector+(x.egress?' ('+x.egress+' egress)':''),
+  x.timeoutSec&&'timeout '+x.timeoutSec+'s',x.concurrency&&'concurrency '+x.concurrency,...(x.secrets||[]).map(s=>'secret '+s)].filter(Boolean).join('\n')}
+function renderInv(){
+  const regions={};
+  const add=(reg,p)=>{(regions[reg]=regions[reg]||{})[p]=(regions[reg][p]||{cl:[],svc:{}});return regions[reg][p]};
+  const flag=FN_FLAGS[FNF];
+  if(!flag)S.clusters.forEach(c=>{if(!envOk(c.env))return;add(c.region,c.project).cl.push(c)});
+  const allFns=[];
+  Object.entries(S.projects).forEach(([p,Pj])=>{if(!envOk(Pj.env))return;SVC_ORDER.forEach(k=>(Pj.services[k]||[]).forEach(x=>{
+    if(k==='fn'&&hit(p,x.name,x.team||'',x.serviceAccount||''))allFns.push(x);
+    if(flag&&(k!=='fn'||!flag[1](x)))return;
+    const e=add(x.region,p);(e.svc[k]=e.svc[k]||[]).push(x)}))});
+  const det=allFns.filter(fnDetailed);
+  const box=`<div class="fnbox"><h3>Cloud Functions<small>${allFns.length} functions · config details for ${det.length} (prod and shared projects)</small></h3>
+    <div class="fnflags" role="group" aria-label="Cloud Functions flags">${Object.entries(FN_FLAGS).map(([k,[l,f,c]])=>`<button type="button" data-f="${k}" class="${c}" aria-pressed="${k===FNF}"><b>${det.filter(f).length}</b>${esc(l)}</button>`).join('')}</div>
+    <p class="note" style="margin-top:8px">${flag?`Showing only functions flagged <b>${esc(flag[0])}</b>; clusters are hidden. Click the flag again to clear it. `:'Click a flag to list only those functions. '}“Ingress: all” means the function is reachable from the internet at the network level. Its IAM invoker policy may still require authentication; that policy isn't collected yet.</p></div>`;
+  const ord=Object.keys(regions).sort((a,b)=>Object.keys(regions[b]).length-Object.keys(regions[a]).length);
+  const out=[box];
+  ord.forEach(reg=>{
+    const projs=Object.entries(regions[reg]).filter(([p,e])=>hit(p,...e.cl.flatMap(c=>[c.name,...Object.entries(c.namespaces).flatMap(([n,v])=>[n,...wlNames(v)])]),...Object.values(e.svc).flat().flatMap(x=>[x.name,x.team||'',x.serviceAccount||''])));
+    if(!projs.length)return;
+    const byF={};projs.forEach(([p,e])=>{const f=(S.projects[p]?.folders||[]).slice(1).join(' › ')||(S.projects[p]?.folders||[])[0]||'Other';(byF[f]=byF[f]||[]).push([p,e])});
+    const ncl=projs.reduce((s,[,e])=>s+e.cl.length,0);
+    const rn=S.meta.regions?.[reg];
+    out.push(`<div class="region"><h2>${esc(reg)}<small>${rn?esc(rn)+' · ':''}${projs.length} projects · ${ncl} clusters</small></h2>`);
+    Object.keys(byF).sort().forEach(f=>{
+      out.push(`<div class="folder-h">${esc(f)}</div><div class="pgrid">`);
+      byF[f].sort((a,b)=>b[1].cl.length-a[1].cl.length||a[0].localeCompare(b[0])).forEach(([p,e])=>{
+        const cls=e.cl.map(c=>{const ns=Object.entries(c.namespaces);const apps=ns.filter(([,v])=>!v.system);const sys=ns.length-apps.length;
+          return `<div class="cl"><div class="cl-h fgp-click" tabindex="0" role="button" data-ref="${esc(`cluster:${c.project}/${c.name}`)}">${esc(c.name)} <span>· ${envTag(c.env)} · ${c.nodePools} node pools${c.state!=='RUNNING'?' · '+esc(c.state):''}</span></div>${apps.length?`<div class="chips">${apps.sort((a,b)=>b[1].deploy+b[1].sts-a[1].deploy-a[1].sts).map(([n,v])=>`<span class="chip fgp-click" style="--c:var(--gke)" data-ref="${esc(`ns:${c.project}/${c.name}/${n}`)}">${esc(n)} <span class="n">${v.deploy+v.sts}</span></span>`).join('')}</div>`:''}<div class="sys">${sys} system namespaces${/composer/.test(c.name)?' · Composer-managed cluster':''}</div></div>`}).join('');
+        const sv=SVC_ORDER.filter(k=>e.svc[k]).map(k=>{const xs=e.svc[k].sort((a,b)=>a.name.localeCompare(b.name));
+          const rich=k==='fn'&&xs.some(fnDetailed);
+          const body=rich?`<ul class="fns">${xs.map(x=>`<li class="fgp-click" tabindex="0" data-ref="${esc(`fn:${p}/${x.name}`)}" title="${esc(fnTitle(x))}"><span class="fn-n">${esc(x.name)}</span><div class="tags">${fnTags(x)}</div></li>`).join('')}</ul>`
+            :`<ul>${xs.map(x=>`<li class="fgp-click" tabindex="0" data-ref="${esc(`${k}:${p}/${x.name}`)}">${esc(x.name)}</li>`).join('')}</ul>`;
+          return `<div class="svc"><b style="color:var(${SVC[k][1]})">${xs.length}</b><span>${SVC[k][0]}</span></div><details class="names"${flag?' open':''}><summary>${rich?'Names and config':'Names'}</summary>${body}</details>`}).join('');
+        const pe=S.projects[p]?.env||'';
+        out.push(`<div class="pcard"><h4 class="fgp-click" tabindex="0" role="button" data-ref="${esc('project:'+p)}">${esc(p)} ${pe?envTag(pe):''}</h4>${cls}${sv}</div>`);
+      });
+      out.push('</div>');
+    });
+    out.push('</div>');
+  });
+  const el=document.getElementById('v-inventory');
+  el.innerHTML=out.join('')+(out.length>1?'':'<p class="empty" style="margin-top:12px">Nothing matches that filter.</p>');
+  el.querySelectorAll('.fnflags button').forEach(b=>b.addEventListener('click',()=>{FNF=FNF===b.dataset.f?'':b.dataset.f;renderInv()}));
+}
+
+/* On narrow screens the Teams / Blast radius list sits above the detail panel: after a pick, scroll to the detail. */
+let PICKED=false;
+function showPicked(el){if(!PICKED)return;PICKED=false;if(matchMedia('(max-width:860px)').matches)el.querySelector('.br-main')?.scrollIntoView({block:'start'})}
+
+/* ---------- changes ---------- */
+function chgRow(c){
+  return `<div class="chg fgp-click" tabindex="0" role="button" data-ref="${esc(PANEL?PANEL.chgRef(c):'')}" data-chg="${esc(JSON.stringify(c))}"><span class="what ${esc(c.change)}">${esc(c.change)}</span><code>${esc(c.name)}</code><code>${esc(c.project)}</code><span class="det">${esc(c.detail||'')}</span>${envTag(c.env||'')}</div>`;
+}
+// The default view is data/diff.json (latest run vs the previous day). data/diffs/index.json lists earlier daily diffs
+// and the rolling windows (7d / 30d); all of them are computed by pipeline.py, this only picks one and shows it.
+let DIDX=null,DCACHE={};
+const chgKey=()=>{try{return decodeURIComponent(hashMain().split('/')[1]||'')}catch(e){return ''}};
+function setChg(k){PANEL?.close(true);history.replaceState(null,'','#changes'+(k?'/'+encodeURIComponent(k):''));renderChanges()}
+function renderChanges(){
+  const el=document.getElementById('v-changes');
+  if(DIDX===null){DIDX=false;getJSON('data/diffs/index.json').then(j=>{DIDX=j}).catch(()=>{DIDX={}}).finally(()=>{if(current()==='changes')renderChanges()})}
+  const idx=DIDX||{},wins=idx.windows||[],days=(idx.daily||[]).filter(d=>d.to!==DIFF?.to);  // the newest day is "Last run"
+  const key=chgKey(),ent=key?(wins.find(w=>w.id===key)||(idx.daily||[]).find(d=>d.id===key)):null;
+  const total=e=>Object.values(e.summary||{}).reduce((a,b)=>a+b,0);
+  const picker=(wins.length||days.length)?`<div class="chg-pick">
+    <div class="seg" role="group" aria-label="Compare">${[['','Last run'],...wins.map(w=>[w.id,w.label])].map(([k,l])=>`<button type="button" data-dk="${esc(k)}" aria-pressed="${k===key||(k===''&&!ent)}">${esc(l)}</button>`).join('')}</div>
+    ${days.length?`<label>Earlier day <select id="chg-day"><option value="">choose…</option>${days.map(d=>`<option value="${esc(d.id)}"${d.id===key?' selected':''}>${esc(d.to)} vs ${esc(d.from)} · ${total(d)} change${total(d)===1?'':'s'}</option>`).join('')}</select></label>`:''}</div>`:'';
+  const show=body=>{el.innerHTML=picker+body;
+    el.querySelectorAll('.chg-pick [data-dk]').forEach(b=>b.addEventListener('click',()=>setChg(b.dataset.dk)));
+    el.querySelector('#chg-day')?.addEventListener('change',e=>setChg(e.target.value))};
+  let D=DIFF;
+  if(key&&!ent&&DIDX===false){show('<p class="empty" style="margin-top:12px">Loading…</p>');return}
+  if(ent){
+    D=DCACHE[ent.id];
+    if(D===undefined){DCACHE[ent.id]=null;getJSON(ent.file).then(j=>{DCACHE[ent.id]=j}).catch(e=>{DCACHE[ent.id]={error:e.message}}).finally(()=>{if(current()==='changes')renderChanges()})}
+    if(!D){show('<p class="empty" style="margin-top:12px">Loading…</p>');return}
+    if(D.error){show(`<div class="error" style="margin-top:12px"><b>That diff could not be loaded.</b> ${esc(D.error)}</div>`);return}
+  }
+  if(!D){show('<p class="empty">No diff available yet.</p>');return}
+  CHG_D=D;   // the panel looks changes up in the diff being shown
+  const DCH=D.changes||[];
+  if(D.note&&!DCH.length){show(`<p class="note">${esc(D.note)} Changes show up after the next daily run.</p>`);return}
+  const ch=DCH.filter(c=>envOk(c.env)&&hit(c.project,c.name,c.detail,c.category));
+  const win=ent&&wins.includes(ent);
+  const head=`<p class="note" style="margin-top:10px">Changes between the <b>${esc(D.from)}</b> and <b>${esc(D.to)}</b> snapshots${ENV!=='all'?` (${ENV} only)`:''}.${win?' This is the net change: something added and removed again inside the window doesn’t show.':''}</p>
+    <div class="chg-sum">${['added','removed','changed'].map(k=>`<div class="stat"><b style="color:var(--${({added:'add',removed:'del',changed:'chg'})[k]})">${ch.filter(c=>c.change===k).length}</b><span>${k}</span></div>`).join('')}</div>`;
+  if(!ch.length){show(head+`<p class="empty" style="margin-top:12px">${DCH.length?'No changes match the filter.':`Nothing changed between ${esc(D.from)} and ${esc(D.to)}.`}</p>`);return}
+  const by={};ch.forEach(c=>(by[c.category]=by[c.category]||[]).push(c));
+  const order=['finding','project','cluster','namespace','shared','sql','redis','spanner','fn','run','composer','gae'];
+  show(head+Object.keys(by).sort((a,b)=>order.indexOf(a)-order.indexOf(b)).map(cat=>`<div class="chg-group"><h3>${esc(CAT[cat]||cat)}<small>${by[cat].length}</small></h3>${
+    by[cat].map(c=>chgRow(c)).join('')}</div>`).join(''));
+}
+
+/* ---------- routing & controls ---------- */
+const VIEWS=['overview','apps','teams','topology','architecture','shared','blast','inventory','changes'];
+function current(){const h=hashMain().split('/')[0];return VIEWS.includes(h)?h:'overview'}
+function render(){
+  if(!S)return;
+  const v=current();
+  VIEWS.forEach(x=>{document.getElementById('v-'+x).hidden=x!==v});
+  document.querySelectorAll('nav.tabs a').forEach(a=>a.setAttribute('aria-current',a.dataset.v===v?'page':'false'));
+  document.getElementById('controls').hidden=(v==='architecture');
+  document.querySelector('#envseg [data-env="all"]').hidden=(v==='topology');
+  syncEnvButtons(v);  // Topology shows prod for "All envs" without changing the filter other tabs use
+  try{Promise.resolve(({overview:renderOverview,apps:renderApps,teams:renderTeams,topology:renderTopo,architecture:renderArch,shared:renderShared,blast:renderBlast,inventory:renderInv,changes:renderChanges})[v]()).then(()=>syncPanel(v))}
+  catch(e){console.error(e);document.getElementById('v-'+v).innerHTML=`<div class="error"><b>This view failed to render.</b> ${esc(e.message)}<p class="note">The snapshot may be from an older or partial run. Other tabs may still work.</p></div>`}
+}
+function syncEnvButtons(v){const shown=(v==='topology'&&ENV==='all')?'prod':ENV;document.querySelectorAll('#envseg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.env===shown?'true':'false'))}
+function setEnv(e,re=true){ENV=e;syncEnvButtons(current());if(re)render()}
+document.querySelectorAll('#envseg button').forEach(b=>b.addEventListener('click',()=>setEnv(b.dataset.env)));
+let t;document.getElementById('q').addEventListener('input',e=>{clearTimeout(t);t=setTimeout(()=>{Q=e.target.value.trim().toLowerCase();render()},120)});
+window.addEventListener('hashchange',render);
+
+/* ---------- detail panel ---------- */
+// One side panel (panel.js) for every view; anything with data-ref opens it. The open ref is kept in the hash after "!"
+// with replaceState, so it is shareable but doesn't re-render the view.
+const PANEL_VIEWS=new Set(['apps','teams','topology','architecture','blast','inventory','changes']);
+let PANEL=null,CHG_D=null;
+function panelInit(){
+  PANEL=FGPanel({S:()=>S,diff:()=>(current()==='changes'&&CHG_D)||DIFF,ruleName:r=>RULES[r]||r,
+    link:(v,a)=>'#'+v+(a?'/'+encodeURIComponent(a):''),
+    permalink:ref=>location.href.split('#')[0]+'#'+hashMain()+'!'+FGPanel.encRef(ref),
+    onOpen:ref=>{history.replaceState(null,'','#'+hashMain()+'!'+FGPanel.encRef(ref));markPanel()},
+    onClose:()=>{if(location.hash.includes('!'))history.replaceState(null,'','#'+hashMain());markPanel()}});
+  FGPanel.bind(document.querySelector('main'),PANEL,el=>{
+    const ctx={};
+    if(el.dataset.chg){try{ctx.change=JSON.parse(el.dataset.chg)}catch(e){}}
+    if(current()==='blast'){const p=brPath(hashArg(),el.dataset.ref);if(p)ctx.path=p}
+    return ctx});
+}
+let SYNCED='';
+function syncPanel(v){
+  if(!PANEL)return;
+  const r=hashRef();
+  if(r&&PANEL_VIEWS.has(v)){const p=v==='blast'?brPath(hashArg(),r):null;PANEL.open(r,p?{path:p}:{})}else PANEL.close(true);
+  markPanel();
+  const key=v+'!'+r;if(r&&key!==SYNCED)FGPanel.reveal(document.getElementById('v-'+v));   // opened from a link, not a re-render
+  SYNCED=key;
+}
+function markPanel(){
+  const v=current(),el=document.getElementById('v-'+v);if(!el)return;
+  const ref=PANEL?.isOpen?PANEL.ref:'';
+  FGPanel.mark(el,ref);
+  if(v==='topology')TOPO_HOT?.();
+}
+boot();
+</script>
+</body>
+</html>
